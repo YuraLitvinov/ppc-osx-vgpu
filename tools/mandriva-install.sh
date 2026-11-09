@@ -13,7 +13,7 @@ set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
 iso=${1:-$HOME/Downloads/mandriva-linux-2008-dvd-lc-i586.iso}
 rom=${X86_ROM:-$repo/vm/roms/ATI.9700PRO.128.Samsung.020801.rom}
-work=$repo/vm/x86-guest/mandriva
+work=${MDV_WORK:-$repo/vm/x86-guest/mandriva}
 q=$repo/qemu
 [ -f "$iso" ] || { echo "no ISO at $iso" >&2; exit 1; }
 [ -x "$q/build/x86/qemu-system-x86_64" ] || { echo "build qemu/build/x86 first" >&2; exit 1; }
