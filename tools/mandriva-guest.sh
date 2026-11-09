@@ -15,6 +15,7 @@
 #                                       screen shows an image without any help from the host
 #   tools/mandriva-guest.sh stop
 #
+# WITH_VGA=1 adds the std VGA device (default: the Radeon is the only display).
 # QEMU_EXTRA="..." adds QEMU options to "start" (e.g. -trace ppc_mac_gpu_mmio_write -D file).
 # BYTE_SWAP=on|off|auto (default auto = by machine: off on x86) sets the model's guest byte order switch.
 # The card sits behind a PCI bridge on purpose: the 2.6.22 guest kernel marks every VGA-class device
@@ -41,9 +42,10 @@ ssh_guest() {
 case $cmd in
 start)
     cd "$work" || exit 1
+    vga_dev=(); [ -z "${WITH_VGA:-}" ] || vga_dev=(-device VGA,id=vga)
     rm -f mon.sock boot-serial.log
     setsid nohup "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 1024 -smp 2 \
-        -display none -nodefaults -pidfile qemu.pid -device VGA,id=vga \
+        -display none -nodefaults -pidfile qemu.pid "${vga_dev[@]}" \
         -device pci-bridge,id=br1,chassis_nr=1 \
         -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,byte-swap=${BYTE_SWAP:-auto}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
@@ -53,13 +55,14 @@ start)
     echo "no login prompt after 3 minutes" >&2; exit 1 ;;
 gui)
     cd "$work" || exit 1
+    vga_dev=(); [ -z "${WITH_VGA:-}" ] || vga_dev=(-device VGA,id=vga)
     echo "Mandriva 2008 on the x86 build with the emulated Radeon 9700 PRO."
-    echo "Window tabs: the std VGA text console, and the Radeon's own screen."
+    echo "The window shows the Radeon (the only display; WITH_VGA=1 adds the std VGA)."
     echo "This terminal is the serial console: log in as root / root.  Ctrl-C ends the VM."
     ( "$self" autodemo > "$work/demo.log" 2>&1 & )
     echo "The Radeon tab shows X and a demo window once the guest is up (log: $work/demo.log)."
     exec "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 1024 -smp 2 \
-        -display gtk -nodefaults -device VGA,id=vga \
+        -display gtk -nodefaults "${vga_dev[@]}" \
         -device pci-bridge,id=br1,chassis_nr=1 \
         -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,byte-swap=${BYTE_SWAP:-auto}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
