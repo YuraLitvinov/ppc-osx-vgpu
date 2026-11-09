@@ -26,6 +26,18 @@ set -u
 repo=$(cd "$(dirname "$0")/.." && pwd)
 self=$repo/tools/$(basename "$0")   # absolute: gui and demo call this script again after cd
 q=$repo/qemu
+# Pointer: a USB tablet (absolute, so the host pointer is the guest pointer).  INPUT_MOUSE=a4tech (or a
+# /dev/input/eventN path) also feeds that physical host mouse to the guest through QEMU's input-linux; the
+# host loses it (EVIOCGRAB) until the VM ends, and the node must be readable and writable by you.
+usb_dev=(-device piix3-usb-uhci -device usb-tablet)
+if [ -n "${INPUT_MOUSE:-}" ]; then
+    [ "$INPUT_MOUSE" = a4tech ] && INPUT_MOUSE=$(ls /dev/input/by-id/*COMPANY_USB_Device*event-mouse 2>/dev/null | head -1)
+    node=$(readlink -f "$INPUT_MOUSE" 2>/dev/null)
+    [ -c "$node" ] || { echo "INPUT_MOUSE: no such input device ($INPUT_MOUSE)" >&2; exit 1; }
+    [ -r "$node" ] && [ -w "$node" ] || { echo "no access to $node; run:  sudo chmod 666 $node" >&2; exit 1; }
+    echo "Host mouse $node goes to the guest; the host loses it until the VM ends." >&2
+    usb_dev+=(-object "input-linux,id=hostmouse,evdev=$node")
+fi
 # The card's video BIOS: SeaVGABIOS with the card's legacy VGA (boot text, virtual terminals) by
 # default; VBIOS=real uses the real 9700 PRO BIOS with its init skipped and no legacy VGA.
 if [ "${VBIOS:-vga}" = real ]; then
@@ -58,7 +70,7 @@ start)
         -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,byte-swap=${BYTE_SWAP:-auto}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:${SSH_PORT:-2222}-:22 -device e1000,netdev=n0 \
-        ${QEMU_EXTRA:-} -serial file:boot-serial.log -monitor unix:mon.sock,server,nowait > qemu-boot.out 2>&1 < /dev/null &
+        "${usb_dev[@]}" ${QEMU_EXTRA:-} -serial file:boot-serial.log -monitor unix:mon.sock,server,nowait > qemu-boot.out 2>&1 < /dev/null &
     for _ in $(seq 1 60); do grep -q "login:" boot-serial.log 2>/dev/null && { echo "up (login prompt on the serial log)"; exit 0; }; sleep 3; done
     echo "no login prompt after 3 minutes" >&2; exit 1 ;;
 gui)
@@ -75,7 +87,7 @@ gui)
         -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,byte-swap=${BYTE_SWAP:-auto}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:${SSH_PORT:-2222}-:22 -device e1000,netdev=n0 \
-        -serial stdio -monitor none ;;
+        "${usb_dev[@]}" ${QEMU_EXTRA:-} -serial stdio -monitor none ;;
 startx)
     # A killed X can leave the card's ROM BAR enabled in sysfs, and the next X then reads no BIOS
     # (no PLL parameters: "No valid modes found"), so reset it first.
