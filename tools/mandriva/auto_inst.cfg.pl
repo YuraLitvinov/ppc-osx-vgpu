@@ -28,6 +28,8 @@ sed -i '/^kernel /s/$/ console=ttyS0,115200/' /boot/grub/menu.lst
 printf 'DEVICE=eth0\nBOOTPROTO=dhcp\nONBOOT=yes\n' > /etc/sysconfig/network-scripts/ifcfg-eth0
 echo 'root:root' | chpasswd
 chkconfig sshd on
+update-alternatives --set gl_conf /etc/ld.so.conf.d/GL/standard.conf
+ldconfig
 sed -i '/^#*PermitRootLogin/d;/^#*PasswordAuthentication/d' /etc/ssh/sshd_config
 printf 'PermitRootLogin yes\nPasswordAuthentication yes\n' >> /etc/ssh/sshd_config
 echo auto-install-finished > /root/AUTO_INSTALL_DONE
