@@ -26,14 +26,22 @@ set -u
 repo=$(cd "$(dirname "$0")/.." && pwd)
 self=$repo/tools/$(basename "$0")   # absolute: gui and demo call this script again after cd
 q=$repo/qemu
-rom=${X86_ROM:-$repo/vm/roms/ATI.9700PRO.128.Samsung.020801.noinit.rom}
-[ -f "$rom" ] || "$repo/tools/make-noinit-rom.py" > /dev/null
-work=$repo/vm/x86-guest/mandriva
+# The card's video BIOS: SeaVGABIOS with the card's legacy VGA (boot text, virtual terminals) by
+# default; VBIOS=real uses the real 9700 PRO BIOS with its init skipped and no legacy VGA.
+if [ "${VBIOS:-vga}" = real ]; then
+    rom=${X86_ROM:-$repo/vm/roms/ATI.9700PRO.128.Samsung.020801.noinit.rom}
+    [ -f "$rom" ] || "$repo/tools/make-noinit-rom.py" > /dev/null
+    legacy=off
+else
+    rom=${X86_ROM:-$("$repo/tools/make-vgabios-rom.py")}
+    legacy=on
+fi
+work=${MDV_WORK:-$repo/vm/x86-guest/mandriva}
 cmd=${1:-}
 ssh_guest() {
     local ap=$work/askpass.sh
     printf '#!/bin/sh\necho root\n' > "$ap"; chmod +x "$ap"
-    SSH_ASKPASS=$ap SSH_ASKPASS_REQUIRE=force DISPLAY=:0 ssh -p 2222 -o StrictHostKeyChecking=no \
+    SSH_ASKPASS=$ap SSH_ASKPASS_REQUIRE=force DISPLAY=:0 ssh -p ${SSH_PORT:-2222} -o StrictHostKeyChecking=no \
         -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o HostKeyAlgorithms=+ssh-rsa \
         -o KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group1-sha1 \
         -o PubkeyAcceptedAlgorithms=+ssh-rsa -o Ciphers=+aes128-cbc,aes256-cbc,3des-cbc -o MACs=+hmac-sha1 \
@@ -47,9 +55,9 @@ start)
     setsid nohup "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 1024 -smp 2 \
         -display none -nodefaults -pidfile qemu.pid "${vga_dev[@]}" \
         -device pci-bridge,id=br1,chassis_nr=1 \
-        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,byte-swap=${BYTE_SWAP:-auto}" \
+        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,byte-swap=${BYTE_SWAP:-auto}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
-        -netdev user,id=n0,hostfwd=tcp:127.0.0.1:2222-:22 -device e1000,netdev=n0 \
+        -netdev user,id=n0,hostfwd=tcp:127.0.0.1:${SSH_PORT:-2222}-:22 -device e1000,netdev=n0 \
         ${QEMU_EXTRA:-} -serial file:boot-serial.log -monitor unix:mon.sock,server,nowait > qemu-boot.out 2>&1 < /dev/null &
     for _ in $(seq 1 60); do grep -q "login:" boot-serial.log 2>/dev/null && { echo "up (login prompt on the serial log)"; exit 0; }; sleep 3; done
     echo "no login prompt after 3 minutes" >&2; exit 1 ;;
@@ -64,9 +72,9 @@ gui)
     exec "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 1024 -smp 2 \
         -display gtk -nodefaults "${vga_dev[@]}" \
         -device pci-bridge,id=br1,chassis_nr=1 \
-        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,byte-swap=${BYTE_SWAP:-auto}" \
+        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,byte-swap=${BYTE_SWAP:-auto}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
-        -netdev user,id=n0,hostfwd=tcp:127.0.0.1:2222-:22 -device e1000,netdev=n0 \
+        -netdev user,id=n0,hostfwd=tcp:127.0.0.1:${SSH_PORT:-2222}-:22 -device e1000,netdev=n0 \
         -serial stdio -monitor none ;;
 startx)
     # A killed X can leave the card's ROM BAR enabled in sysfs, and the next X then reads no BIOS
@@ -104,6 +112,7 @@ demo)
     echo "demo window is up on the Radeon's screen"
     ssh_guest 'DISPLAY=:0 /tmp/xdraw' ;;
 setup-boot-x)
+    ssh_guest "sed -i '/^kernel /{/console=tty0/!s/ console=ttyS0,115200/ console=tty0 console=ttyS0,115200/}' /boot/grub/menu.lst"
     ssh_guest 'cp -n /etc/X11/xorg.conf /etc/X11/xorg.conf.orig; cat > /etc/X11/xorg.conf' < "$repo/tools/mandriva/xorg.conf" || exit 1
     cat "$repo/tools/mandriva-xdraw.c" | ssh_guest 'cat > /tmp/xdraw.c && gcc -std=gnu99 -O1 -o /usr/local/bin/xdraw /tmp/xdraw.c -lX11' || exit 1
     ssh_guest 'cat > /usr/local/sbin/start-radeon-x && chmod +x /usr/local/sbin/start-radeon-x' <<'EOS'

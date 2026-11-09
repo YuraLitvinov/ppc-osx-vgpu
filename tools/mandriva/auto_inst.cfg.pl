@@ -25,7 +25,7 @@ $o = {
 # text login at boot, a getty on the serial port, the kernel log on it, DHCP, sshd
 sed -i 's/^id:5:initdefault:/id:3:initdefault:/' /etc/inittab
 echo 'S0:2345:respawn:/sbin/agetty -L ttyS0 115200 vt100' >> /etc/inittab
-sed -i '/^kernel /s/$/ console=ttyS0,115200/' /boot/grub/menu.lst
+sed -i '/^kernel /s/$/ console=tty0 console=ttyS0,115200/' /boot/grub/menu.lst
 printf 'DEVICE=eth0\nBOOTPROTO=dhcp\nONBOOT=yes\n' > /etc/sysconfig/network-scripts/ifcfg-eth0
 echo 'root:root' | chpasswd
 chkconfig sshd on
