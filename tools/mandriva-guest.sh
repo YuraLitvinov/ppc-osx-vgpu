@@ -15,6 +15,7 @@
 #                                       screen shows an image without any help from the host
 #   tools/mandriva-guest.sh stop
 #
+# QEMU_EXTRA="..." adds QEMU options to "start" (e.g. -trace ppc_mac_gpu_mmio_write -D file).
 # BYTE_SWAP=on|off|auto (default auto = by machine: off on x86) sets the model's guest byte order switch.
 # The card sits behind a PCI bridge on purpose: the 2.6.22 guest kernel marks every VGA-class device
 # on the root bus "ROM shadowed at 0xC0000" and then reads the std VGA's SeaVGABIOS instead of the
@@ -47,7 +48,7 @@ start)
         -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,byte-swap=${BYTE_SWAP:-auto}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:2222-:22 -device e1000,netdev=n0 \
-        -serial file:boot-serial.log -monitor unix:mon.sock,server,nowait > qemu-boot.out 2>&1 < /dev/null &
+        ${QEMU_EXTRA:-} -serial file:boot-serial.log -monitor unix:mon.sock,server,nowait > qemu-boot.out 2>&1 < /dev/null &
     for _ in $(seq 1 60); do grep -q "login:" boot-serial.log 2>/dev/null && { echo "up (login prompt on the serial log)"; exit 0; }; sleep 3; done
     echo "no login prompt after 3 minutes" >&2; exit 1 ;;
 gui)
