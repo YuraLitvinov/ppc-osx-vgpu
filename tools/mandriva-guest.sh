@@ -7,9 +7,12 @@
 #   tools/mandriva-guest.sh shot f.png [vga|gpu]   screenshot of the std VGA (default) or of the Radeon's screen
 #   tools/mandriva-guest.sh gui         boot with a window on your screen; the guest's serial console is
 #                                       this terminal (log in as root / root; Ctrl-C ends the VM)
-#   tools/mandriva-guest.sh startx      (re)start X on the card plus an xterm, in the running guest
+#   tools/mandriva-guest.sh startx      (re)start X on the card, in the running guest
+#   tools/mandriva-guest.sh demo        startx, then a window with coloured rectangles and text (stays
+#                                       in the foreground: Ctrl-C ends it).  "gui" runs this for you.
 #   tools/mandriva-guest.sh stop
 #
+# BYTE_SWAP=on|off|auto (default auto = by machine: off on x86) sets the model's guest byte order switch.
 # The card sits behind a PCI bridge on purpose: the 2.6.22 guest kernel marks every VGA-class device
 # on the root bus "ROM shadowed at 0xC0000" and then reads the std VGA's SeaVGABIOS instead of the
 # card's own ROM through sysfs, so X gets garbage PLL parameters.  Behind a bridge (VGA routing off)
@@ -24,7 +27,7 @@ cmd=${1:-}
 ssh_guest() {
     local ap=$work/askpass.sh
     printf '#!/bin/sh\necho root\n' > "$ap"; chmod +x "$ap"
-    SSH_ASKPASS=$ap SSH_ASKPASS_REQUIRE=force DISPLAY=:0 exec ssh -p 2222 -o StrictHostKeyChecking=no \
+    SSH_ASKPASS=$ap SSH_ASKPASS_REQUIRE=force DISPLAY=:0 ssh -p 2222 -o StrictHostKeyChecking=no \
         -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o HostKeyAlgorithms=+ssh-rsa \
         -o KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group1-sha1 \
         -o PubkeyAcceptedAlgorithms=+ssh-rsa -o Ciphers=+aes128-cbc,aes256-cbc,3des-cbc -o MACs=+hmac-sha1 \
@@ -37,7 +40,7 @@ start)
     setsid nohup "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 1024 -smp 2 \
         -display none -nodefaults -pidfile qemu.pid -device VGA,id=vga \
         -device pci-bridge,id=br1,chassis_nr=1 \
-        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128" \
+        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,byte-swap=${BYTE_SWAP:-auto}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:2222-:22 -device e1000,netdev=n0 \
         -serial file:boot-serial.log -monitor unix:mon.sock,server,nowait > qemu-boot.out 2>&1 < /dev/null &
@@ -48,10 +51,12 @@ gui)
     echo "Mandriva 2008 on the x86 build with the emulated Radeon 9700 PRO."
     echo "Window tabs: the std VGA text console, and the Radeon's own screen."
     echo "This terminal is the serial console: log in as root / root.  Ctrl-C ends the VM."
+    ( "$0" demo > "$work/demo.log" 2>&1 & )
+    echo "X and a demo window start by themselves once the guest is up (log: $work/demo.log)."
     exec "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 1024 -smp 2 \
         -display gtk -nodefaults -device VGA,id=vga \
         -device pci-bridge,id=br1,chassis_nr=1 \
-        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128" \
+        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,byte-swap=${BYTE_SWAP:-auto}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:2222-:22 -device e1000,netdev=n0 \
         -serial stdio -monitor none ;;
@@ -75,8 +80,13 @@ startx)
         (X :0 -nolisten tcp > /tmp/X.out 2>&1 &)
         for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do [ -S /tmp/.X11-unix/X0 ] && break; sleep 1; done
         sleep 4
-        DISPLAY=:0 setsid nohup xterm -geometry 80x24+30+30 -bg white -fg black -e "echo hello from the emulated Radeon; sleep 3000" > /dev/null 2>&1 < /dev/null &
         sleep 2; echo "X: $(pidof X Xorg)"' ;;
+demo)
+    for _ in $(seq 1 90); do ssh_guest true >/dev/null 2>&1 && break; sleep 3; done
+    "$0" startx | tail -1
+    cat "$repo/tools/mandriva-xdraw.c" | ssh_guest 'cat > /tmp/xdraw.c && gcc -std=gnu99 -O1 -o /tmp/xdraw /tmp/xdraw.c -lX11'
+    echo "demo window is up on the Radeon's screen"
+    ssh_guest 'DISPLAY=:0 /tmp/xdraw' ;;
 ssh)  shift; ssh_guest "$@" ;;
 shot)
     cd "$work" || exit 1
