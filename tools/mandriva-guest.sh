@@ -15,7 +15,8 @@
 #                                       screen shows an image without any help from the host
 #   tools/mandriva-guest.sh stop
 #
-# WITH_VGA=1 adds the std VGA device (default: the Radeon is the only display).
+# RENDERER=vulkan picks the card's 3D renderer (default: software); PPCGPU_RECORD=dir records draws
+# for tools/ppc-replay.  WITH_VGA=1 adds the std VGA device (default: the Radeon is the only display).
 # QEMU_EXTRA="..." adds QEMU options to "start" (e.g. -trace ppc_mac_gpu_mmio_write -D file).
 # BYTE_SWAP=on|off|auto (default auto = by machine: off on x86) sets the model's guest byte order switch.
 # The card sits behind a PCI bridge on purpose: the 2.6.22 guest kernel marks every VGA-class device
@@ -67,7 +68,7 @@ start)
     setsid nohup "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 1024 -smp 2 \
         -display none -nodefaults -pidfile qemu.pid "${vga_dev[@]}" \
         -device pci-bridge,id=br1,chassis_nr=1 \
-        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,byte-swap=${BYTE_SWAP:-auto}" \
+        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,byte-swap=${BYTE_SWAP:-auto}${RENDERER:+,renderer=$RENDERER}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:${SSH_PORT:-2222}-:22 -device e1000,netdev=n0 \
         "${usb_dev[@]}" ${QEMU_EXTRA:-} -serial file:boot-serial.log -monitor unix:mon.sock,server,nowait > qemu-boot.out 2>&1 < /dev/null &
@@ -84,7 +85,7 @@ gui)
     exec "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 1024 -smp 2 \
         -display gtk -nodefaults "${vga_dev[@]}" \
         -device pci-bridge,id=br1,chassis_nr=1 \
-        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,byte-swap=${BYTE_SWAP:-auto}" \
+        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,byte-swap=${BYTE_SWAP:-auto}${RENDERER:+,renderer=$RENDERER}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:${SSH_PORT:-2222}-:22 -device e1000,netdev=n0 \
         "${usb_dev[@]}" ${QEMU_EXTRA:-} -serial stdio -monitor none ;;
