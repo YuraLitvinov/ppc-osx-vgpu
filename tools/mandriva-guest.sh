@@ -7,6 +7,7 @@
 #   tools/mandriva-guest.sh shot f.png [vga|gpu]   screenshot of the std VGA (default) or of the Radeon's screen
 #   tools/mandriva-guest.sh gui         boot with a window on your screen; the guest's serial console is
 #                                       this terminal (log in as root / root; Ctrl-C ends the VM)
+#   tools/mandriva-guest.sh startx      (re)start X on the card plus an xterm, in the running guest
 #   tools/mandriva-guest.sh stop
 #
 # The card sits behind a PCI bridge on purpose: the 2.6.22 guest kernel marks every VGA-class device
@@ -54,6 +55,28 @@ gui)
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:2222-:22 -device e1000,netdev=n0 \
         -serial stdio -monitor none ;;
+startx)
+    # A killed X can leave the card's ROM BAR enabled in sysfs, and the next X then reads no BIOS
+    # (no PLL parameters: "No valid modes found"), so reset it first.
+    ssh_guest 'killall xterm Xorg X 2>/dev/null; sleep 2; killall -9 Xorg X 2>/dev/null
+        echo 0 > /sys/bus/pci/devices/0000:01:01.0/rom 2>/dev/null
+        # ... and it switches the std VGA off (PCI command = 0), which also makes our card look primary
+        printf "\\007" | dd of=/sys/bus/pci/devices/0000:00:02.0/config bs=1 seek=4 conv=notrunc 2>/dev/null
+        # an earlier X also leaves VGA routing on in the PCI bridge (bit 3 of Bridge Control, offset 0x3e):
+        # the card then looks like the primary VGA and X reads the std VGA BIOS at 0xC0000 instead of its own
+        for d in /sys/bus/pci/devices/*; do [ "$(cat $d/class)" = 0x060400 ] && B=$d; done
+        if [ -n "$B" ]; then
+            v=$(dd if=$B/config bs=1 skip=62 count=1 2>/dev/null | od -An -tu1 | tr -d " ")
+            v=$(( v & 247 ))
+            printf "$(printf "\\\\x%02x" $v)" | dd of=$B/config bs=1 seek=62 conv=notrunc 2>/dev/null
+        fi
+        modprobe radeon 2>/dev/null
+        rm -f /tmp/.X0-lock /tmp/.X11-unix/X0 /var/log/Xorg.0.log
+        (X :0 -nolisten tcp > /tmp/X.out 2>&1 &)
+        for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do [ -S /tmp/.X11-unix/X0 ] && break; sleep 1; done
+        sleep 4
+        DISPLAY=:0 setsid nohup xterm -geometry 80x24+30+30 -bg white -fg black -e "echo hello from the emulated Radeon; sleep 3000" > /dev/null 2>&1 < /dev/null &
+        sleep 2; echo "X: $(pidof X Xorg)"' ;;
 ssh)  shift; ssh_guest "$@" ;;
 shot)
     cd "$work" || exit 1
