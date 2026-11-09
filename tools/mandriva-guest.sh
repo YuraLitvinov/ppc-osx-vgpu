@@ -10,6 +10,9 @@
 #   tools/mandriva-guest.sh startx      (re)start X on the card, in the running guest
 #   tools/mandriva-guest.sh demo        startx, then a window with coloured rectangles and text (stays
 #                                       in the foreground: Ctrl-C ends it).  "gui" runs this for you.
+#   tools/mandriva-guest.sh setup-boot-x  once, in a running guest: make the guest start X on the Radeon and
+#                                       the demo window by itself at every boot (rc.local), so the Radeon's
+#                                       screen shows an image without any help from the host
 #   tools/mandriva-guest.sh stop
 #
 # BYTE_SWAP=on|off|auto (default auto = by machine: off on x86) sets the model's guest byte order switch.
@@ -19,6 +22,7 @@
 # it reads the card's ROM.  The card is at PCI bus 1 slot 1 (xorg.conf BusID "PCI:1:1:0").
 set -u
 repo=$(cd "$(dirname "$0")/.." && pwd)
+self=$repo/tools/$(basename "$0")   # absolute: gui and demo call this script again after cd
 q=$repo/qemu
 rom=${X86_ROM:-$repo/vm/roms/ATI.9700PRO.128.Samsung.020801.noinit.rom}
 [ -f "$rom" ] || "$repo/tools/make-noinit-rom.py" > /dev/null
@@ -51,8 +55,8 @@ gui)
     echo "Mandriva 2008 on the x86 build with the emulated Radeon 9700 PRO."
     echo "Window tabs: the std VGA text console, and the Radeon's own screen."
     echo "This terminal is the serial console: log in as root / root.  Ctrl-C ends the VM."
-    ( "$0" demo > "$work/demo.log" 2>&1 & )
-    echo "X and a demo window start by themselves once the guest is up (log: $work/demo.log)."
+    ( "$self" autodemo > "$work/demo.log" 2>&1 & )
+    echo "The Radeon tab shows X and a demo window once the guest is up (log: $work/demo.log)."
     exec "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 1024 -smp 2 \
         -display gtk -nodefaults -device VGA,id=vga \
         -device pci-bridge,id=br1,chassis_nr=1 \
@@ -81,12 +85,37 @@ startx)
         for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do [ -S /tmp/.X11-unix/X0 ] && break; sleep 1; done
         sleep 4
         sleep 2; echo "X: $(pidof X Xorg)"' ;;
+autodemo)
+    # what "gui" runs: nothing to do when the guest starts X itself (setup-boot-x), else the demo
+    for _ in $(seq 1 90); do ssh_guest true >/dev/null 2>&1 && break; sleep 3; done
+    if ssh_guest 'test -x /usr/local/sbin/start-radeon-x'; then
+        echo "the guest starts X on the Radeon by itself at boot (setup-boot-x was done)"
+    else
+        exec "$self" demo
+    fi ;;
 demo)
     for _ in $(seq 1 90); do ssh_guest true >/dev/null 2>&1 && break; sleep 3; done
-    "$0" startx | tail -1
+    "$self" startx | tail -1
     cat "$repo/tools/mandriva-xdraw.c" | ssh_guest 'cat > /tmp/xdraw.c && gcc -std=gnu99 -O1 -o /tmp/xdraw /tmp/xdraw.c -lX11'
     echo "demo window is up on the Radeon's screen"
     ssh_guest 'DISPLAY=:0 /tmp/xdraw' ;;
+setup-boot-x)
+    cat "$repo/tools/mandriva-xdraw.c" | ssh_guest 'cat > /tmp/xdraw.c && gcc -std=gnu99 -O1 -o /usr/local/bin/xdraw /tmp/xdraw.c -lX11' || exit 1
+    ssh_guest 'cat > /usr/local/sbin/start-radeon-x && chmod +x /usr/local/sbin/start-radeon-x' <<'EOS'
+#!/bin/sh
+# Start X on the emulated Radeon (display :0) and the demo window; run from rc.local at boot.
+modprobe radeon
+echo 0 > /sys/bus/pci/devices/0000:01:01.0/rom 2>/dev/null
+rm -f /tmp/.X0-lock /tmp/.X11-unix/X0
+X :0 -nolisten tcp > /var/log/X-boot.out 2>&1 &
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+    [ -S /tmp/.X11-unix/X0 ] && break
+    sleep 1
+done
+sleep 3
+DISPLAY=:0 /usr/local/bin/xdraw > /var/log/xdraw.out 2>&1 &
+EOS
+    ssh_guest 'grep -q start-radeon-x /etc/rc.d/rc.local || echo "/usr/local/sbin/start-radeon-x &" >> /etc/rc.d/rc.local; tail -3 /etc/rc.d/rc.local' ;;
 ssh)  shift; ssh_guest "$@" ;;
 shot)
     cd "$work" || exit 1
