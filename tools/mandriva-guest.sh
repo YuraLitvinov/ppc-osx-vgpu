@@ -101,6 +101,7 @@ demo)
     echo "demo window is up on the Radeon's screen"
     ssh_guest 'DISPLAY=:0 /tmp/xdraw' ;;
 setup-boot-x)
+    ssh_guest 'cp -n /etc/X11/xorg.conf /etc/X11/xorg.conf.orig; cat > /etc/X11/xorg.conf' < "$repo/tools/mandriva/xorg.conf" || exit 1
     cat "$repo/tools/mandriva-xdraw.c" | ssh_guest 'cat > /tmp/xdraw.c && gcc -std=gnu99 -O1 -o /usr/local/bin/xdraw /tmp/xdraw.c -lX11' || exit 1
     ssh_guest 'cat > /usr/local/sbin/start-radeon-x && chmod +x /usr/local/sbin/start-radeon-x' <<'EOS'
 #!/bin/sh
@@ -114,7 +115,11 @@ for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27
     sleep 1
 done
 sleep 3
-DISPLAY=:0 /usr/local/bin/xdraw > /var/log/xdraw.out 2>&1 &
+if [ -x /usr/bin/startkde ]; then
+    su - user -c "DISPLAY=:0 startkde" > /var/log/kde-session.out 2>&1 &
+else
+    DISPLAY=:0 /usr/local/bin/xdraw > /var/log/xdraw.out 2>&1 &
+fi
 EOS
     ssh_guest 'grep -q start-radeon-x /etc/rc.d/rc.local || echo "/usr/local/sbin/start-radeon-x &" >> /etc/rc.d/rc.local; tail -3 /etc/rc.d/rc.local' ;;
 ssh)  shift; ssh_guest "$@" ;;

@@ -1,5 +1,5 @@
 #!/usr/bin/perl -cw
-# Mandriva 2008.0 auto-install for the R300 x86 guest: development tools, Mesa 7.0.1
+# Mandriva 2008.0 auto-install for the R300 x86 guest: KDE, development tools, Mesa 7.0.1
 # with the r300 DRI driver, X, sshd, a serial console.  See tools/mandriva-install.sh.
 $o = {
 	'authentication' => { 'md5' => 1, 'shadow' => 1 },
@@ -11,6 +11,7 @@ $o = {
 		'libx11_6-devel', 'libxorg-x11-devel', 'libdrm-devel',
 		'zlib1-devel', 'libpng-devel', 'libjpeg62-devel',
 		'openssh-server', 'openssh-clients', 'xterm',
+		'task-kde',
 	],
 	'interactiveSteps' => [],
 	'keyboard' => 'us',
