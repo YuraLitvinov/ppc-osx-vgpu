@@ -39,6 +39,13 @@ if [ -n "${INPUT_MOUSE:-}" ]; then
     echo "Host mouse $node goes to the guest; the host loses it until the VM ends." >&2
     usb_dev+=(-object "input-linux,id=hostmouse,evdev=$node")
 fi
+# CDROM=path-to.iso attaches an ISO as the guest's CD drive (/dev/hdc; mount -t iso9660 -o ro /dev/hdc /mnt/cdrom).
+# CDROM=dvd means the Mandriva 2008 DVD in ~/Downloads.
+if [ -n "${CDROM:-}" ]; then
+    [ "$CDROM" = dvd ] && CDROM=$HOME/Downloads/mandriva-linux-2008-dvd-lc-i586.iso
+    [ -f "$CDROM" ] || { echo "CDROM: no such file ($CDROM)" >&2; exit 1; }
+    usb_dev+=(-drive "file=$CDROM,media=cdrom,readonly=on,if=ide,index=2")
+fi
 # The card's video BIOS: SeaVGABIOS with the card's legacy VGA (boot text, virtual terminals) by
 # default; VBIOS=real uses the real 9700 PRO BIOS with its init skipped and no legacy VGA.
 if [ "${VBIOS:-vga}" = real ]; then
@@ -70,6 +77,7 @@ start)
         -device pci-bridge,id=br1,chassis_nr=1 \
         -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,byte-swap=${BYTE_SWAP:-auto}${RENDERER:+,renderer=$RENDERER}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
+        -cdrom ~/Downloads/sanctuary.iso \ 
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:${SSH_PORT:-2222}-:22 -device e1000,netdev=n0 \
         "${usb_dev[@]}" ${QEMU_EXTRA:-} -serial file:boot-serial.log -monitor unix:mon.sock,server,nowait > qemu-boot.out 2>&1 < /dev/null &
     for _ in $(seq 1 60); do grep -q "login:" boot-serial.log 2>/dev/null && { echo "up (login prompt on the serial log)"; exit 0; }; sleep 3; done

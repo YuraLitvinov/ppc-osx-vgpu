@@ -1,0 +1,66 @@
+#!/bin/bash
+# Run the Debian 12 guest (tools/debian-install.sh) on qemu-system-x86_64 with the emulated Radeon 9700 PRO as
+# its only display.
+#
+#   tools/debian-guest.sh start        boot in the background (serial log, monitor, ssh on :2224)
+#   tools/debian-guest.sh gui          boot with a window (the Radeon is the only display)
+#   tools/debian-guest.sh ssh [cmd]    run a command in the guest as root (password root)
+#   tools/debian-guest.sh shot f.png   screenshot of the Radeon's screen
+#   tools/debian-guest.sh stop
+# Options (environment): RENDERER=vulkan, PPCGPU_RECORD=dir, WITH_VGA=1, INPUT_MOUSE=a4tech|/dev/input/eventN,
+# QEMU_EXTRA="...", DEB_WORK=dir, SSH_PORT=n, BYTE_SWAP=on|off|auto.
+set -eu
+repo=$(cd "$(dirname "$0")/.." && pwd)
+self=$repo/tools/$(basename "$0")
+q=$repo/qemu
+work=${DEB_WORK:-$repo/vm/x86-guest/debian}
+port=${SSH_PORT:-2224}
+rom=${X86_ROM:-$("$repo/tools/make-vgabios-rom.py")}
+mkdir -p "$work"
+ap=$work/askpass.sh
+printf '#!/bin/sh\necho root\n' > "$ap"; chmod +x "$ap"
+ssh_guest() {
+    SSH_ASKPASS=$ap SSH_ASKPASS_REQUIRE=force DISPLAY=:0 ssh -p "$port" -o StrictHostKeyChecking=no \
+        -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o PreferredAuthentications=password \
+        -o PubkeyAuthentication=no root@127.0.0.1 "$@"
+}
+vga_dev=(); [ -z "${WITH_VGA:-}" ] || vga_dev=(-device VGA,id=vga)
+usb_dev=(-device piix3-usb-uhci -device usb-tablet)
+if [ -n "${INPUT_MOUSE:-}" ]; then
+    [ "$INPUT_MOUSE" = a4tech ] && INPUT_MOUSE=$(ls /dev/input/by-id/*COMPANY_USB_Device*event-mouse 2>/dev/null | head -1)
+    node=$(readlink -f "$INPUT_MOUSE" 2>/dev/null)
+    [ -c "$node" ] && [ -r "$node" ] && [ -w "$node" ] || { echo "no access to $INPUT_MOUSE; sudo chmod 666 ${node:-the node}" >&2; exit 1; }
+    usb_dev+=(-object "input-linux,id=hostmouse,evdev=$node")
+fi
+common=(-L "$q/pc-bios" -machine pc -accel kvm -m 2048 -smp 2 -nodefaults "${vga_dev[@]}"
+    -device pci-bridge,id=br1,chassis_nr=1
+    -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=on,byte-swap=${BYTE_SWAP:-auto}${RENDERER:+,renderer=$RENDERER}"
+    -drive file=disk.qcow2,format=qcow2,if=ide,index=0
+    -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$port-:22" -device e1000,netdev=n0
+    "${usb_dev[@]}")
+case "${1:-}" in
+start)
+    cd "$work"; rm -f mon.sock boot-serial.log
+    setsid nohup "$q/build/x86/qemu-system-x86_64" "${common[@]}" -display none -pidfile qemu.pid ${QEMU_EXTRA:-} \
+        -serial file:boot-serial.log -monitor unix:mon.sock,server,nowait > qemu-boot.out 2>&1 < /dev/null &
+    for _ in $(seq 1 100); do grep -q "login:" boot-serial.log 2>/dev/null && { echo "up (login prompt on the serial log)"; exit 0; }; sleep 3; done
+    echo "no login prompt after 5 minutes" >&2; exit 1 ;;
+gui)
+    cd "$work"
+    exec "$q/build/x86/qemu-system-x86_64" "${common[@]}" -display gtk ${QEMU_EXTRA:-} -serial stdio -monitor none ;;
+ssh)  shift; ssh_guest "$@" ;;
+shot)
+    cd "$work"; out=$(realpath -m "${2:-shot.png}")
+    python3 - "$out" <<'PY'
+import socket, sys, time
+from PIL import Image
+c = socket.socket(socket.AF_UNIX); c.connect('mon.sock'); c.settimeout(3)
+try: c.recv(4096)
+except Exception: pass
+c.sendall(('screendump %s.ppm gpu\n' % sys.argv[1]).encode()); time.sleep(1.5)
+Image.open(sys.argv[1] + '.ppm').save(sys.argv[1])
+PY
+    ;;
+stop) [ -f "$work/qemu.pid" ] && kill "$(cat "$work/qemu.pid")" && echo stopped ;;
+*) sed -n 2,13p "$0" ;;
+esac
