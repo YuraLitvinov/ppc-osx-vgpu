@@ -10,7 +10,7 @@
 #   tools/debian-guest.sh setup-x      once: X settings for this card (no colour tiling) and a ~/.xinitrc for user
 #   tools/debian-guest.sh stop
 # Options (environment): RENDERER=vulkan, PPCGPU_RECORD=dir, WITH_VGA=1, INPUT_MOUSE=a4tech|/dev/input/eventN,
-# QEMU_EXTRA="...", DEB_WORK=dir, SSH_PORT=n, BYTE_SWAP=on|off|auto.
+# NO_TABLET=1 (relative mouse for games), QEMU_EXTRA="...", DEB_WORK=dir, SSH_PORT=n, BYTE_SWAP=on|off|auto.
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
 self=$repo/tools/$(basename "$0")
@@ -52,7 +52,9 @@ ssh_guest() {
         -o PubkeyAuthentication=no root@127.0.0.1 "$@"
 }
 vga_dev=(); [ -z "${WITH_VGA:-}" ] || vga_dev=(-device VGA,id=vga)
-usb_dev=(-device piix3-usb-uhci -device usb-tablet)
+# NO_TABLET=1: no USB tablet, only the PS/2 relative mouse (click in the window to grab the mouse, Ctrl+Alt+G to
+# release): what games need, because they warp the pointer and an absolute tablet pulls it back (inverted/jumpy look).
+if [ -n "${NO_TABLET:-}" ]; then usb_dev=(); else usb_dev=(-device piix3-usb-uhci -device usb-tablet); fi
 if [ -n "${INPUT_MOUSE:-}" ]; then
     [ "$INPUT_MOUSE" = a4tech ] && INPUT_MOUSE=$(ls /dev/input/by-id/*COMPANY_USB_Device*event-mouse 2>/dev/null | head -1)
     node=$(readlink -f "$INPUT_MOUSE" 2>/dev/null)
