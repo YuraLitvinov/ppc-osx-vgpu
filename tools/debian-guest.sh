@@ -54,14 +54,17 @@ ssh_guest() {
 vga_dev=(); [ -z "${WITH_VGA:-}" ] || vga_dev=(-device VGA,id=vga)
 # NO_TABLET=1: no USB tablet, only the PS/2 relative mouse (click in the window to grab the mouse, Ctrl+Alt+G to
 # release): what games need, because they warp the pointer and an absolute tablet pulls it back (inverted/jumpy look).
-if [ -n "${NO_TABLET:-}" ]; then usb_dev=(); else usb_dev=(-device piix3-usb-uhci -device usb-tablet); fi
+# It also turns off the VMware backdoor (vmport): Debian's kernel would otherwise drive the PS/2 mouse as a VMware
+# "VMMouse", which is absolute too.
+machine=pc
+if [ -n "${NO_TABLET:-}" ]; then usb_dev=(); machine=pc,vmport=off; else usb_dev=(-device piix3-usb-uhci -device usb-tablet); fi
 if [ -n "${INPUT_MOUSE:-}" ]; then
     [ "$INPUT_MOUSE" = a4tech ] && INPUT_MOUSE=$(ls /dev/input/by-id/*COMPANY_USB_Device*event-mouse 2>/dev/null | head -1)
     node=$(readlink -f "$INPUT_MOUSE" 2>/dev/null)
     [ -c "$node" ] && [ -r "$node" ] && [ -w "$node" ] || { echo "no access to $INPUT_MOUSE; sudo chmod 666 ${node:-the node}" >&2; exit 1; }
     usb_dev+=(-object "input-linux,id=hostmouse,evdev=$node")
 fi
-common=(-L "$q/pc-bios" -machine pc -accel kvm -m 2048 -smp 2 -nodefaults "${vga_dev[@]}"
+common=(-L "$q/pc-bios" -machine $machine -accel kvm -m 2048 -smp 2 -nodefaults "${vga_dev[@]}"
     -device pci-bridge,id=br1,chassis_nr=1
     -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=on,byte-swap=${BYTE_SWAP:-auto}${RENDERER:+,renderer=$RENDERER}"
     -drive file=disk.qcow2,format=qcow2,if=ide,index=0
