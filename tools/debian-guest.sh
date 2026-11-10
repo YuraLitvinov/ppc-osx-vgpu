@@ -9,7 +9,7 @@
 #   tools/debian-guest.sh shot f.png   screenshot of the Radeon's screen
 #   tools/debian-guest.sh setup-x      once: X settings for this card (no colour tiling) and a ~/.xinitrc for user
 #   tools/debian-guest.sh stop
-# Options (environment): RENDERER=vulkan, PPCGPU_RECORD=dir, WITH_VGA=1, INPUT_MOUSE=a4tech|/dev/input/eventN,
+# Options (environment): RENDERER=vulkan (the default; set another to override), PPCGPU_RECORD=dir, WITH_VGA=1, INPUT_MOUSE=a4tech|/dev/input/eventN,
 # GUI_DISPLAY=sdl (or gtk,grab-on-hover=on) if the gtk window cannot grab the mouse; NO_TABLET=1 (relative mouse for games), QEMU_EXTRA="...", DEB_WORK=dir, SSH_PORT=n, BYTE_SWAP=on|off|auto.
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -66,7 +66,7 @@ if [ -n "${INPUT_MOUSE:-}" ]; then
 fi
 common=(-L "$q/pc-bios" -machine $machine -accel kvm -m 2048 -smp 2 -nodefaults "${vga_dev[@]}"
     -device pci-bridge,id=br1,chassis_nr=1
-    -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=on,byte-swap=${BYTE_SWAP:-auto}${RENDERER:+,renderer=$RENDERER}"
+    -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=on,byte-swap=${BYTE_SWAP:-auto},renderer=${RENDERER:-vulkan}"
     -drive file=disk.qcow2,format=qcow2,if=ide,index=0
     -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$port-:22" -device e1000,netdev=n0
     "${usb_dev[@]}")
