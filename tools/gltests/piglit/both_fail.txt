@@ -1,0 +1,19 @@
+# fail on the emulated card AND on llvmpipe: not model bugs
+glx@glx-copy-sub-buffer samples=2
+glx@glx-copy-sub-buffer samples=4
+glx@glx-make-current
+glx@glx-visuals-depth
+glx@glx-visuals-depth -pixmap
+glx@glx-visuals-stencil
+glx@glx-visuals-stencil -pixmap
+glx@glx_arb_create_context_es2_profile@invalid opengl es version
+glx@glx_arb_create_context_no_error@no error
+glx@glx_ext_no_config_context@no fbconfig
+shaders@glsl-fs-fogscale
+spec@!opengl 1.1@read-front samples=2
+spec@!opengl 1.2@tex3d-maxsize
+spec@ext_framebuffer_blit@fbo-blit-check-limits
+spec@khr_texture_compression_astc@basic-gles
+spec@khr_texture_compression_astc@miptree-gl srgb-fp
+spec@khr_texture_compression_astc@miptree-gles srgb
+spec@khr_texture_compression_astc@miptree-gles srgb-fp

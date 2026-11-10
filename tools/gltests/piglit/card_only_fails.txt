@@ -1,0 +1,378 @@
+# piglit quick profile, x86 guest, emulated R300 (renderer=vulkan), 2026-11-10, Mesa 22.3.6 / qemu d3ae12e.
+# Full run: piglit run quick -p glx -j 2 --timeout 60 (42874 tests: 41152 skip, 1326 pass, 391 fail, 1 warn, 2 timeout, 2 incomplete).
+# Every failure re-run alone with -1: 391 reproduce, 5 were concurrency noise. Same tests on llvmpipe in the same guest
+# (LIBGL_ALWAYS_SOFTWARE=1): 18 also fail (both_fail.txt), 373 pass (card_only.txt = candidate model bugs).
+# Test names are piglit names (@ separated); run one family with: piglit run quick -p glx -1 -t "<regex>" -o /root/pl_x
+glx@glx-copy-sub-buffer samples=6
+glx@glx-multithread-buffer
+glx@glx-pixmap-multi
+glx@glx_arb_sync_control@timing -divisor 1
+glx@glx_arb_sync_control@timing -divisor 2
+glx@glx_arb_sync_control@timing -fullscreen -divisor 1
+glx@glx_arb_sync_control@timing -fullscreen -divisor 2
+glx@glx_arb_sync_control@timing -fullscreen -msc-delta 1
+glx@glx_arb_sync_control@timing -fullscreen -msc-delta 2
+glx@glx_arb_sync_control@timing -msc-delta 1
+glx@glx_arb_sync_control@timing -msc-delta 2
+glx@glx_arb_sync_control@timing -waitformsc -divisor 1
+glx@glx_arb_sync_control@timing -waitformsc -divisor 2
+glx@glx_arb_sync_control@timing -waitformsc -msc-delta 1
+glx@glx_arb_sync_control@timing -waitformsc -msc-delta 2
+hiz@hiz-depth-read-window-stencil0
+hiz@hiz-depth-read-window-stencil1
+hiz@hiz-depth-test-window-stencil0
+hiz@hiz-depth-test-window-stencil1
+hiz@hiz-stencil-read-window-depth0
+hiz@hiz-stencil-read-window-depth1
+hiz@hiz-stencil-test-window-depth0
+hiz@hiz-stencil-test-window-depth1
+security@initialized-texmemory
+shaders@glsl-arb-fragment-coord-conventions
+shaders@glsl-bug-110796
+shaders@glsl-bug-22603
+shaders@glsl-derivs
+shaders@glsl-fs-flat-color
+shaders@glsl-fs-loop
+shaders@glsl-fs-loop-nested
+shaders@glsl-fs-pointcoord
+shaders@glsl-fs-raytrace-bug27060
+shaders@glsl-fwidth
+shaders@glsl-max-varyings
+shaders@glsl-max-varyings >max_varying_components
+shaders@glsl-uniform-interstage-limits@subdivide 5
+shaders@glsl-uniform-interstage-limits@subdivide 5, statechanges
+shaders@glsl-vs-loop
+shaders@glsl-vs-loop-nested
+shaders@glsl-vs-raytrace-bug26691
+spec@!opengl 1.0@gl-1.0-blend-func
+spec@!opengl 1.0@gl-1.0-drawpixels-depth-test
+spec@!opengl 1.0@gl-1.0-edgeflag
+spec@!opengl 1.0@gl-1.0-edgeflag-quads
+spec@!opengl 1.0@gl-1.0-no-op-paths
+spec@!opengl 1.1@clipflat
+spec@!opengl 1.1@copyteximage 1d
+spec@!opengl 1.1@copyteximage 2d
+spec@!opengl 1.1@depthstencil-default_fb-blit samples=2
+spec@!opengl 1.1@depthstencil-default_fb-blit samples=4
+spec@!opengl 1.1@depthstencil-default_fb-blit samples=6
+spec@!opengl 1.1@depthstencil-default_fb-copypixels
+spec@!opengl 1.1@depthstencil-default_fb-copypixels samples=2
+spec@!opengl 1.1@depthstencil-default_fb-copypixels samples=4
+spec@!opengl 1.1@depthstencil-default_fb-copypixels samples=6
+spec@!opengl 1.1@depthstencil-default_fb-drawpixels-24_8 samples=2
+spec@!opengl 1.1@depthstencil-default_fb-drawpixels-24_8 samples=4
+spec@!opengl 1.1@depthstencil-default_fb-drawpixels-24_8 samples=6
+spec@!opengl 1.1@depthstencil-default_fb-drawpixels-float-and-ushort
+spec@!opengl 1.1@depthstencil-default_fb-drawpixels-float-and-ushort samples=2
+spec@!opengl 1.1@depthstencil-default_fb-drawpixels-float-and-ushort samples=4
+spec@!opengl 1.1@depthstencil-default_fb-drawpixels-float-and-ushort samples=6
+spec@!opengl 1.1@depthstencil-default_fb-readpixels-24_8 samples=2
+spec@!opengl 1.1@depthstencil-default_fb-readpixels-24_8 samples=4
+spec@!opengl 1.1@depthstencil-default_fb-readpixels-24_8 samples=6
+spec@!opengl 1.1@depthstencil-default_fb-readpixels-float-and-ushort samples=2
+spec@!opengl 1.1@depthstencil-default_fb-readpixels-float-and-ushort samples=4
+spec@!opengl 1.1@depthstencil-default_fb-readpixels-float-and-ushort samples=6
+spec@!opengl 1.1@draw-pixel-with-texture
+spec@!opengl 1.1@draw-pixels
+spec@!opengl 1.1@drawpix-z
+spec@!opengl 1.1@getteximage-formats
+spec@!opengl 1.1@gl-1.1-drawarrays-vertex-count 100000 varray gl_line_loop
+spec@!opengl 1.1@gl-1.1-drawarrays-vertex-count 100000 varray gl_polygon
+spec@!opengl 1.1@gl-1.1-drawarrays-vertex-count 100000 varray gl_triangle_fan
+spec@!opengl 1.1@gl-1.1-drawarrays-vertex-count 100000 vbo gl_line_loop
+spec@!opengl 1.1@gl-1.1-drawarrays-vertex-count 100000 vbo gl_polygon
+spec@!opengl 1.1@gl-1.1-drawarrays-vertex-count 100000 vbo gl_triangle_fan
+spec@!opengl 1.1@infinite-spot-light
+spec@!opengl 1.1@linestipple
+spec@!opengl 1.1@masked-clear
+spec@!opengl 1.1@texsubimage
+spec@!opengl 1.1@texsubimage-depth-formats
+spec@!opengl 1.1@texsubimage-unpack
+spec@!opengl 1.1@texwrap 1d bordercolor
+spec@!opengl 1.1@texwrap 1d proj bordercolor
+spec@!opengl 1.1@texwrap 2d bordercolor
+spec@!opengl 1.1@texwrap 2d proj bordercolor
+spec@!opengl 1.1@texwrap formats
+spec@!opengl 1.1@texwrap formats bordercolor
+spec@!opengl 1.1@triangle-guardband-viewport
+spec@!opengl 1.2@copyteximage 3d
+spec@!opengl 1.2@lodclamp-between
+spec@!opengl 1.2@lodclamp-between-max
+spec@!opengl 1.2@texture-packed-formats
+spec@!opengl 1.2@texwrap 3d
+spec@!opengl 1.2@texwrap 3d bordercolor
+spec@!opengl 1.2@texwrap 3d proj
+spec@!opengl 1.2@texwrap 3d proj bordercolor
+spec@!opengl 1.4@copy-pixels
+spec@!opengl 1.4@gl-1.4-polygon-offset
+spec@!opengl 1.4@triangle-rasterization
+spec@!opengl 1.4@triangle-rasterization-fbo
+spec@!opengl 1.5@depth-tex-compare
+spec@!opengl 2.0@depth-tex-modes-glsl
+spec@!opengl 2.0@gl-2.0-edgeflag
+spec@!opengl 2.0@gl-2.0-edgeflag-immediate
+spec@!opengl 2.0@gl-2.0-two-sided-stencil
+spec@!opengl 2.0@tex3d-npot
+spec@!opengl 2.1@pbo
+spec@!opengl 2.1@polygon-stipple-fs
+spec@arb_clip_control@arb_clip_control-clip-control
+spec@arb_color_buffer_float@gl_rgba16f-render-sanity
+spec@arb_color_buffer_float@gl_rgba16f-render-sanity-fog
+spec@arb_color_buffer_float@gl_rgba32f-render-sanity
+spec@arb_color_buffer_float@gl_rgba32f-render-sanity-fog
+spec@arb_color_buffer_float@gl_rgba8-render-sanity
+spec@arb_color_buffer_float@gl_rgba8-render-sanity-fog
+spec@arb_color_buffer_float@gl_rgba8_snorm-render-sanity
+spec@arb_color_buffer_float@gl_rgba8_snorm-render-sanity-fog
+spec@arb_depth_texture@depth-level-clamp
+spec@arb_depth_texture@depth-tex-modes
+spec@arb_depth_texture@fbo-clear-formats
+spec@arb_depth_texture@fbo-depth-gl_depth_component16-copypixels
+spec@arb_depth_texture@fbo-depth-gl_depth_component16-drawpixels
+spec@arb_depth_texture@fbo-depth-gl_depth_component24-blit
+spec@arb_depth_texture@fbo-depth-gl_depth_component24-copypixels
+spec@arb_depth_texture@fbo-depth-gl_depth_component24-drawpixels
+spec@arb_depth_texture@fbo-depth-gl_depth_component32-blit
+spec@arb_depth_texture@fbo-depth-gl_depth_component32-copypixels
+spec@arb_depth_texture@fbo-depth-gl_depth_component32-drawpixels
+spec@arb_depth_texture@fbo-generatemipmap-formats
+spec@arb_depth_texture@texdepth
+spec@arb_depth_texture@texwrap formats
+spec@arb_depth_texture@texwrap formats bordercolor
+spec@arb_es2_compatibility@arb_es2_compatibility-depthrangef
+spec@arb_es2_compatibility@fbo blit from missing attachment (es2 completeness rules)
+spec@arb_es2_compatibility@fbo blit to missing attachment (es2 completeness rules)
+spec@arb_es2_compatibility@fbo-alphatest-formats
+spec@arb_es2_compatibility@texwrap formats bordercolor
+spec@arb_fragment_program@fp-indirections2
+spec@arb_fragment_program_shadow@masked
+spec@arb_fragment_program_shadow@tex-shadow1d
+spec@arb_fragment_program_shadow@tex-shadow2d
+spec@arb_fragment_program_shadow@tex-shadow2drect
+spec@arb_fragment_program_shadow@txp-shadow1d
+spec@arb_fragment_program_shadow@txp-shadow2d
+spec@arb_fragment_program_shadow@txp-shadow2drect
+spec@arb_framebuffer_object@arb_framebuffer_object-depth-stencil-blit depth gl_depth24_stencil8
+spec@arb_framebuffer_object@arb_framebuffer_object-depth-stencil-blit depth gl_depth_component24
+spec@arb_framebuffer_object@arb_framebuffer_object-depth-stencil-blit depth gl_depth_component32
+spec@arb_framebuffer_object@fbo blit from missing attachment
+spec@arb_framebuffer_object@fbo blit to missing attachment
+spec@arb_framebuffer_object@fbo-alpha
+spec@arb_framebuffer_object@fbo-deriv
+spec@arb_framebuffer_object@fbo-drawbuffers-none gl_fragdata
+spec@arb_framebuffer_object@fbo-drawbuffers-none glclear
+spec@arb_framebuffer_object@fbo-drawbuffers-none use_frag_out
+spec@arb_framebuffer_object@fbo-generatemipmap-cubemap s3tc_dxt1
+spec@arb_framebuffer_object@fbo-luminance-alpha
+spec@arb_framebuffer_object@fbo-mipmap-copypix
+spec@arb_framebuffer_object@framebuffer-blit-levels draw depth
+spec@arb_framebuffer_object@framebuffer-blit-levels read depth
+spec@arb_framebuffer_object@mixed-buffer-sizes
+spec@arb_framebuffer_object@same-attachment-glframebuffertexture2d-gl_depth_stencil_attachment
+spec@arb_internalformat_query2@minmax check for samples/num_sample_counts
+spec@arb_occlusion_query@occlusion_query_meta_no_fragments
+spec@arb_occlusion_query@occlusion_query_meta_save
+spec@arb_occlusion_query@occlusion_query_order
+spec@arb_pixel_buffer_object@cubemap npot pbo
+spec@arb_pixel_buffer_object@fbo-pbo-readpixels-small
+spec@arb_pixel_buffer_object@pbo-drawpixels
+spec@arb_pixel_buffer_object@pbo-getteximage
+spec@arb_pixel_buffer_object@texsubimage pbo
+spec@arb_pixel_buffer_object@texsubimage-depth-formats pbo
+spec@arb_pixel_buffer_object@texsubimage-unpack pbo
+spec@arb_point_sprite@arb_point_sprite-mipmap
+spec@arb_provoking_vertex@arb-provoking-vertex-render
+spec@arb_texture_compression@fbo-generatemipmap-formats
+spec@arb_texture_compression@texwrap formats
+spec@arb_texture_compression@texwrap formats bordercolor
+spec@arb_texture_compression_bptc@compressedteximage gl_compressed_rgb_bptc_signed_float
+spec@arb_texture_compression_bptc@compressedteximage gl_compressed_rgb_bptc_unsigned_float
+spec@arb_texture_compression_bptc@compressedteximage gl_compressed_rgba_bptc_unorm
+spec@arb_texture_compression_bptc@compressedteximage gl_compressed_srgb_alpha_bptc_unorm
+spec@arb_texture_compression_bptc@fbo-generatemipmap-formats float
+spec@arb_texture_compression_bptc@texwrap formats
+spec@arb_texture_compression_bptc@texwrap formats bordercolor
+spec@arb_texture_cube_map@copyteximage cube
+spec@arb_texture_cube_map@copyteximage cube samples=2
+spec@arb_texture_cube_map@copyteximage cube samples=4
+spec@arb_texture_cube_map@copyteximage cube samples=6
+spec@arb_texture_cube_map@cubemap npot
+spec@arb_texture_float@arb_texture_float-get-tex3d
+spec@arb_texture_float@arb_texture_float-texture-float-formats
+spec@arb_texture_float@fbo-alphatest-formats
+spec@arb_texture_float@fbo-blending-formats
+spec@arb_texture_float@fbo-clear-formats
+spec@arb_texture_float@fbo-colormask-formats
+spec@arb_texture_float@fbo-generatemipmap-formats
+spec@arb_texture_float@texwrap formats
+spec@arb_texture_float@texwrap formats bordercolor
+spec@arb_texture_rectangle@copyteximage rect
+spec@arb_texture_rectangle@copyteximage rect samples=2
+spec@arb_texture_rectangle@copyteximage rect samples=4
+spec@arb_texture_rectangle@copyteximage rect samples=6
+spec@arb_texture_rectangle@tex-miplevel-selection gl2:texture() 2drectshadow
+spec@arb_texture_rectangle@tex-miplevel-selection gl2:textureproj 2drectshadow
+spec@arb_texture_rectangle@texwrap rect bordercolor
+spec@arb_texture_rectangle@texwrap rect proj bordercolor
+spec@arb_texture_rg@depth-tex-modes-rg
+spec@arb_texture_rg@fbo-alphatest-formats
+spec@arb_texture_rg@fbo-alphatest-formats-float
+spec@arb_texture_rg@fbo-blending-formats
+spec@arb_texture_rg@fbo-blending-formats-float
+spec@arb_texture_rg@fbo-clear-formats
+spec@arb_texture_rg@fbo-clear-formats-float
+spec@arb_texture_rg@fbo-colormask-formats
+spec@arb_texture_rg@fbo-colormask-formats-float
+spec@arb_texture_rg@fbo-generatemipmap-formats
+spec@arb_texture_rg@fbo-generatemipmap-formats-float
+spec@arb_texture_rg@fbo-rg-gl_rg16
+spec@arb_texture_rg@rg-draw-pixels
+spec@arb_texture_rg@rg-teximage-02
+spec@arb_texture_rg@texture-rg
+spec@arb_texture_rg@texwrap formats
+spec@arb_texture_rg@texwrap formats bordercolor
+spec@arb_texture_rg@texwrap formats-float
+spec@arb_texture_rg@texwrap formats-float bordercolor
+spec@ati_texture_compression_3dc@texwrap formats bordercolor
+spec@ext_direct_state_access@compressedmultiteximage gl_compressed_rgb_bptc_signed_float
+spec@ext_direct_state_access@compressedtextureimage gl_compressed_rgb_bptc_signed_float
+spec@ext_framebuffer_multisample@alpha-blending
+spec@ext_framebuffer_multisample@alpha-to-coverage-no-draw-buffer-zero 2
+spec@ext_framebuffer_multisample@alpha-to-coverage-no-draw-buffer-zero 4
+spec@ext_framebuffer_multisample@alpha-to-coverage-no-draw-buffer-zero 6
+spec@ext_framebuffer_multisample@interpolation 0 centroid-deriv
+spec@ext_framebuffer_multisample@interpolation 0 centroid-deriv-disabled
+spec@ext_framebuffer_multisample@interpolation 0 non-centroid-deriv
+spec@ext_framebuffer_multisample@interpolation 0 non-centroid-deriv-disabled
+spec@ext_framebuffer_object@fbo-alphatest-formats
+spec@ext_framebuffer_object@fbo-alphatest-nocolor
+spec@ext_framebuffer_object@fbo-alphatest-nocolor-ff
+spec@ext_framebuffer_object@fbo-blending-formats
+spec@ext_framebuffer_object@fbo-clear-formats
+spec@ext_framebuffer_object@fbo-colormask-formats
+spec@ext_framebuffer_object@fbo-depth-sample-compare
+spec@ext_framebuffer_object@fbo-depthtex
+spec@ext_framebuffer_object@fbo-fragcoord2
+spec@ext_framebuffer_object@fbo-generatemipmap-formats
+spec@ext_framebuffer_object@fbo-readpixels-depth-formats
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index1-blit
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index1-copypixels
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index1-drawpixels
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index1-readpixels
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index16-blit
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index16-copypixels
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index16-drawpixels
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index16-readpixels
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index4-blit
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index4-copypixels
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index4-drawpixels
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index4-readpixels
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index8-blit
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index8-copypixels
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index8-drawpixels
+spec@ext_framebuffer_object@fbo-stencil-gl_stencil_index8-readpixels
+spec@ext_framebuffer_object@getteximage-formats init-by-clear-and-render
+spec@ext_framebuffer_object@getteximage-formats init-by-rendering
+spec@ext_packed_depth_stencil@depth_stencil texture
+spec@ext_packed_depth_stencil@fbo-blit-d24s8
+spec@ext_packed_depth_stencil@fbo-clear-formats
+spec@ext_packed_depth_stencil@fbo-clear-formats stencil
+spec@ext_packed_depth_stencil@fbo-depth-gl_depth24_stencil8-blit
+spec@ext_packed_depth_stencil@fbo-depth-gl_depth24_stencil8-copypixels
+spec@ext_packed_depth_stencil@fbo-depth-gl_depth24_stencil8-drawpixels
+spec@ext_packed_depth_stencil@fbo-depthstencil-gl_depth24_stencil8-copypixels
+spec@ext_packed_depth_stencil@fbo-depthstencil-gl_depth24_stencil8-drawpixels-float-and-ushort
+spec@ext_packed_depth_stencil@fbo-stencil-gl_depth24_stencil8-blit
+spec@ext_packed_depth_stencil@fbo-stencil-gl_depth24_stencil8-copypixels
+spec@ext_packed_depth_stencil@fbo-stencil-gl_depth24_stencil8-drawpixels
+spec@ext_packed_depth_stencil@fbo-stencil-gl_depth24_stencil8-readpixels
+spec@ext_packed_depth_stencil@texwrap formats
+spec@ext_packed_depth_stencil@texwrap formats bordercolor
+spec@ext_texture_compression_latc@fbo-generatemipmap-formats-signed
+spec@ext_texture_compression_latc@texwrap formats
+spec@ext_texture_compression_latc@texwrap formats bordercolor
+spec@ext_texture_compression_rgtc@compressedteximage gl_compressed_red_green_rgtc2_ext
+spec@ext_texture_compression_rgtc@compressedteximage gl_compressed_red_rgtc1_ext
+spec@ext_texture_compression_rgtc@compressedteximage gl_compressed_signed_red_green_rgtc2_ext
+spec@ext_texture_compression_rgtc@compressedteximage gl_compressed_signed_red_rgtc1_ext
+spec@ext_texture_compression_rgtc@fbo-generatemipmap-formats-signed
+spec@ext_texture_compression_rgtc@rgtc-teximage-01
+spec@ext_texture_compression_rgtc@rgtc-teximage-02
+spec@ext_texture_compression_rgtc@texwrap formats
+spec@ext_texture_compression_rgtc@texwrap formats bordercolor
+spec@ext_texture_compression_s3tc@compressedteximage gl_compressed_rgb_s3tc_dxt1_ext
+spec@ext_texture_compression_s3tc@compressedteximage gl_compressed_rgba_s3tc_dxt1_ext
+spec@ext_texture_compression_s3tc@compressedteximage gl_compressed_rgba_s3tc_dxt3_ext
+spec@ext_texture_compression_s3tc@compressedteximage gl_compressed_rgba_s3tc_dxt5_ext
+spec@ext_texture_compression_s3tc@compressedteximage gl_compressed_srgb_alpha_s3tc_dxt1_ext
+spec@ext_texture_compression_s3tc@compressedteximage gl_compressed_srgb_alpha_s3tc_dxt3_ext
+spec@ext_texture_compression_s3tc@compressedteximage gl_compressed_srgb_alpha_s3tc_dxt5_ext
+spec@ext_texture_compression_s3tc@compressedteximage gl_compressed_srgb_s3tc_dxt1_ext
+spec@ext_texture_compression_s3tc@fbo-generatemipmap-formats
+spec@ext_texture_compression_s3tc@gen-compressed-teximage
+spec@ext_texture_compression_s3tc@getteximage-targets 2d s3tc
+spec@ext_texture_compression_s3tc@getteximage-targets cube s3tc
+spec@ext_texture_compression_s3tc@s3tc-errors
+spec@ext_texture_compression_s3tc@s3tc-errors_gles2
+spec@ext_texture_compression_s3tc@s3tc-targeted
+spec@ext_texture_compression_s3tc@s3tc-teximage
+spec@ext_texture_compression_s3tc@s3tc-teximage_gles2
+spec@ext_texture_compression_s3tc@s3tc-texsubimage
+spec@ext_texture_compression_s3tc@s3tc-texsubimage_gles2
+spec@ext_texture_compression_s3tc@texwrap formats
+spec@ext_texture_compression_s3tc@texwrap formats bordercolor
+spec@ext_texture_format_bgra8888@api-errors
+spec@ext_texture_snorm@fbo-alphatest-formats
+spec@ext_texture_snorm@fbo-blending-formats
+spec@ext_texture_snorm@fbo-clear-formats
+spec@ext_texture_snorm@fbo-colormask-formats
+spec@ext_texture_snorm@fbo-generatemipmap-formats
+spec@ext_texture_snorm@texwrap formats
+spec@ext_texture_snorm@texwrap formats bordercolor
+spec@ext_texture_srgb@fbo-alphatest-formats
+spec@ext_texture_srgb@fbo-generatemipmap-formats
+spec@ext_texture_srgb@fbo-generatemipmap-formats-s3tc
+spec@ext_texture_srgb@texwrap formats bordercolor
+spec@ext_texture_srgb@texwrap formats-s3tc
+spec@ext_texture_srgb@texwrap formats-s3tc bordercolor
+spec@glsl-1.10@execution@clipping@clip-plane-transformation clipvert_pos
+spec@glsl-1.10@execution@clipping@clip-plane-transformation pos_clipvert
+spec@glsl-1.10@execution@glsl-1.10-built-in-matrix-state
+spec@glsl-1.10@execution@varying-packing@simple float array
+spec@glsl-1.10@execution@varying-packing@simple float separate
+spec@glsl-1.10@execution@varying-packing@simple mat2 array
+spec@glsl-1.10@execution@varying-packing@simple mat2 separate
+spec@glsl-1.10@execution@varying-packing@simple mat2x3 array
+spec@glsl-1.10@execution@varying-packing@simple mat2x3 separate
+spec@glsl-1.10@execution@varying-packing@simple mat2x4 array
+spec@glsl-1.10@execution@varying-packing@simple mat2x4 separate
+spec@glsl-1.10@execution@varying-packing@simple mat3 array
+spec@glsl-1.10@execution@varying-packing@simple mat3 separate
+spec@glsl-1.10@execution@varying-packing@simple mat3x2 array
+spec@glsl-1.10@execution@varying-packing@simple mat3x2 separate
+spec@glsl-1.10@execution@varying-packing@simple mat3x4 array
+spec@glsl-1.10@execution@varying-packing@simple mat3x4 separate
+spec@glsl-1.10@execution@varying-packing@simple mat4 array
+spec@glsl-1.10@execution@varying-packing@simple mat4 separate
+spec@glsl-1.10@execution@varying-packing@simple mat4x2 array
+spec@glsl-1.10@execution@varying-packing@simple mat4x2 separate
+spec@glsl-1.10@execution@varying-packing@simple mat4x3 array
+spec@glsl-1.10@execution@varying-packing@simple mat4x3 separate
+spec@glsl-1.10@execution@varying-packing@simple vec2 array
+spec@glsl-1.10@execution@varying-packing@simple vec2 separate
+spec@glsl-1.10@execution@varying-packing@simple vec3 array
+spec@glsl-1.10@execution@varying-packing@simple vec3 separate
+spec@glsl-1.10@execution@varying-packing@simple vec4 array
+spec@glsl-1.10@execution@varying-packing@simple vec4 separate
+spec@glsl-1.20@execution@tex-miplevel-selection gl2:texture() 1dshadow
+spec@glsl-1.20@execution@tex-miplevel-selection gl2:texture() 2dshadow
+spec@glsl-1.20@execution@tex-miplevel-selection gl2:texture(bias) 1dshadow
+spec@glsl-1.20@execution@tex-miplevel-selection gl2:texture(bias) 2dshadow
+spec@glsl-1.20@execution@tex-miplevel-selection gl2:textureproj 1dshadow
+spec@glsl-1.20@execution@tex-miplevel-selection gl2:textureproj 2dshadow
+spec@glsl-1.20@execution@tex-miplevel-selection gl2:textureproj(bias) 1dshadow
+spec@glsl-1.20@execution@tex-miplevel-selection gl2:textureproj(bias) 2dshadow
+spec@intel_performance_query@intel_performance_query-issue_2235
+spec@nv_conditional_render@drawpixels
+spec@oes_texture_float@oes_texture_float
+spec@oes_texture_float@oes_texture_float half
