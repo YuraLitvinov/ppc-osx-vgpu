@@ -10,7 +10,7 @@
 #   tools/debian-guest.sh setup-x      once: X settings for this card (no colour tiling) and a ~/.xinitrc for user
 #   tools/debian-guest.sh stop
 # Options (environment): RENDERER=vulkan, PPCGPU_RECORD=dir, WITH_VGA=1, INPUT_MOUSE=a4tech|/dev/input/eventN,
-# NO_TABLET=1 (relative mouse for games), QEMU_EXTRA="...", DEB_WORK=dir, SSH_PORT=n, BYTE_SWAP=on|off|auto.
+# GUI_DISPLAY=sdl (or gtk,grab-on-hover=on) if the gtk window cannot grab the mouse; NO_TABLET=1 (relative mouse for games), QEMU_EXTRA="...", DEB_WORK=dir, SSH_PORT=n, BYTE_SWAP=on|off|auto.
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
 self=$repo/tools/$(basename "$0")
@@ -85,7 +85,7 @@ start)
 gui)
     cd "$work"
     echo "ssh into this guest: SSH_PORT=$port $self ssh" >&2
-    exec "$q/build/x86/qemu-system-x86_64" "${common[@]}" -display gtk ${QEMU_EXTRA:-} -serial stdio -monitor none ;;
+    exec "$q/build/x86/qemu-system-x86_64" "${common[@]}" -display ${GUI_DISPLAY:-gtk} ${QEMU_EXTRA:-} -serial stdio -monitor none ;;
 setup-x)
     # X on the Radeon: no colour tiling (our card has no tiling aperture, so tiled pixmaps come out scrambled and
     # no text is drawn), and a ~/.xinitrc for user that starts Openbox on a coloured background with a terminal.
