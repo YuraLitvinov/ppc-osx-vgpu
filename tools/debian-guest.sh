@@ -85,6 +85,8 @@ start)
 gui)
     cd "$work"
     echo "ssh into this guest: SSH_PORT=$port $self ssh" >&2
+    # On a Wayland desktop the gtk window cannot grab the mouse (games need the grab); XWayland can.
+    [ -n "${GDK_BACKEND:-}" ] || export GDK_BACKEND=x11
     exec "$q/build/x86/qemu-system-x86_64" "${common[@]}" -display ${GUI_DISPLAY:-gtk} ${QEMU_EXTRA:-} -serial stdio -monitor none ;;
 setup-x)
     # X on the Radeon: no colour tiling (our card has no tiling aperture, so tiled pixmaps come out scrambled and
