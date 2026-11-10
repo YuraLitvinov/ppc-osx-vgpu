@@ -7,6 +7,7 @@
 #   tools/debian-guest.sh ssh [cmd]    run a command in the guest as root (password root; set SSH_PORT to the
 #                                      port gui/start printed if it is not the default 2224)
 #   tools/debian-guest.sh shot f.png   screenshot of the Radeon's screen
+#   tools/debian-guest.sh setup-x      once: X settings for this card (no colour tiling) and a ~/.xinitrc for user
 #   tools/debian-guest.sh stop
 # Options (environment): RENDERER=vulkan, PPCGPU_RECORD=dir, WITH_VGA=1, INPUT_MOUSE=a4tech|/dev/input/eventN,
 # QEMU_EXTRA="...", DEB_WORK=dir, SSH_PORT=n, BYTE_SWAP=on|off|auto.
@@ -63,6 +64,23 @@ gui)
     cd "$work"
     echo "ssh into this guest: SSH_PORT=$port $self ssh" >&2
     exec "$q/build/x86/qemu-system-x86_64" "${common[@]}" -display gtk ${QEMU_EXTRA:-} -serial stdio -monitor none ;;
+setup-x)
+    # X on the Radeon: no colour tiling (our card has no tiling aperture, so tiled pixmaps come out scrambled and
+    # no text is drawn), and a ~/.xinitrc for user that starts Openbox on a coloured background with a terminal.
+    ssh_guest 'mkdir -p /etc/X11/xorg.conf.d && cat > /etc/X11/xorg.conf.d/20-radeon.conf' <<'EOS'
+Section "Device"
+    Identifier "r300"
+    Driver "radeon"
+    Option "ColorTiling" "off"
+    Option "ColorTiling2D" "off"
+EndSection
+EOS
+    ssh_guest 'cat > /home/user/.xinitrc && chown user:user /home/user/.xinitrc' <<'EOS'
+xsetroot -solid '#335577' &
+xterm &
+exec openbox-session
+EOS
+    echo "done: log in as user on the Radeon's console and run startx" ;;
 ssh)  shift; ssh_guest "$@" ;;
 shot)
     cd "$work"; out=$(realpath -m "${2:-shot.png}")
