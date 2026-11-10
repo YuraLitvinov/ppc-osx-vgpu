@@ -76,8 +76,7 @@ start)
         -display none -nodefaults -pidfile qemu.pid "${vga_dev[@]}" \
         -device pci-bridge,id=br1,chassis_nr=1 \
         -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,byte-swap=${BYTE_SWAP:-auto}${RENDERER:+,renderer=$RENDERER}" \
-        -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
-        -cdrom ~/Downloads/sanctuary.iso \ 
+        -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \ 
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:${SSH_PORT:-2222}-:22 -device e1000,netdev=n0 \
         "${usb_dev[@]}" ${QEMU_EXTRA:-} -serial file:boot-serial.log -monitor unix:mon.sock,server,nowait > qemu-boot.out 2>&1 < /dev/null &
     for _ in $(seq 1 60); do grep -q "login:" boot-serial.log 2>/dev/null && { echo "up (login prompt on the serial log)"; exit 0; }; sleep 3; done
@@ -95,6 +94,7 @@ gui)
         -device pci-bridge,id=br1,chassis_nr=1 \
         -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,byte-swap=${BYTE_SWAP:-auto}${RENDERER:+,renderer=$RENDERER}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
+        -drive "file=/home/yurii-sama/Downloads/sanctuary.iso,media=cdrom,readonly=on,if=ide,index=3" \
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:${SSH_PORT:-2222}-:22 -device e1000,netdev=n0 \
         "${usb_dev[@]}" ${QEMU_EXTRA:-} -serial stdio -monitor none ;;
 startx)
