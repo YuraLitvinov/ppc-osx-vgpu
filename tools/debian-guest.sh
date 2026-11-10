@@ -65,6 +65,11 @@ common=(-L "$q/pc-bios" -machine pc -accel kvm -m 2048 -smp 2 -nodefaults "${vga
     -drive file=disk.qcow2,format=qcow2,if=ide,index=0
     -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$port-:22" -device e1000,netdev=n0
     "${usb_dev[@]}")
+# Sound: an Intel HD Audio card played through the host's PulseAudio/PipeWire (AUDIODEV=pipewire to use
+# PipeWire directly, NO_AUDIO=1 for a silent guest).
+if [ -z "${NO_AUDIO:-}" ]; then
+    common+=(-audiodev "${AUDIODEV:-pa},id=snd0" -device intel-hda -device hda-duplex,audiodev=snd0)
+fi
 case "${1:-}" in
 start)
     cd "$work"; rm -f mon.sock boot-serial.log
