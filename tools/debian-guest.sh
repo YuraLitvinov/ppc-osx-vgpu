@@ -16,10 +16,21 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 self=$repo/tools/$(basename "$0")
 q=$repo/qemu
 work=${DEB_WORK:-$repo/vm/x86-guest/debian}
-# ssh forwarding port: SSH_PORT, else the first free one from 2224 up
+# ssh forwarding port: SSH_PORT if set.  Commands that talk to a guest (ssh, setup-x, shot) use the port of the
+# guest already running from this disk; start and gui use the first free port from 2224 up.
+running_port() {
+    local p c
+    for p in /proc/[0-9]*; do
+        [ "$(readlink "$p/cwd" 2>/dev/null)" = "$work" ] || continue
+        c=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null) || continue
+        case "$c" in *qemu-system-x86_64*) echo "$c" | sed -n 's/.*hostfwd=tcp:127.0.0.1:\([0-9]*\)-:22.*/\1/p'; return;; esac
+    done
+}
 port=${SSH_PORT:-}
 if [ -z "$port" ]; then
-    port=$(python3 -c "
+    case "${1:-}" in
+    ssh|setup-x|shot) port=$(running_port); port=${port:-2224} ;;
+    *) port=$(python3 -c "
 import socket
 for p in range(2224, 2300):
     s = socket.socket()
@@ -28,7 +39,8 @@ for p in range(2224, 2300):
     except OSError:
         pass
     finally:
-        s.close()")
+        s.close()") ;;
+    esac
 fi
 rom=${X86_ROM:-$("$repo/tools/make-vgabios-rom.py")}
 mkdir -p "$work"
