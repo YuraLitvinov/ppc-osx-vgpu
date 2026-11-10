@@ -4,7 +4,8 @@
 #
 #   tools/debian-guest.sh start        boot in the background (serial log, monitor, ssh on :2224)
 #   tools/debian-guest.sh gui          boot with a window (the Radeon is the only display)
-#   tools/debian-guest.sh ssh [cmd]    run a command in the guest as root (password root)
+#   tools/debian-guest.sh ssh [cmd]    run a command in the guest as root (password root; set SSH_PORT to the
+#                                      port gui/start printed if it is not the default 2224)
 #   tools/debian-guest.sh shot f.png   screenshot of the Radeon's screen
 #   tools/debian-guest.sh stop
 # Options (environment): RENDERER=vulkan, PPCGPU_RECORD=dir, WITH_VGA=1, INPUT_MOUSE=a4tech|/dev/input/eventN,
@@ -14,7 +15,20 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 self=$repo/tools/$(basename "$0")
 q=$repo/qemu
 work=${DEB_WORK:-$repo/vm/x86-guest/debian}
-port=${SSH_PORT:-2224}
+# ssh forwarding port: SSH_PORT, else the first free one from 2224 up
+port=${SSH_PORT:-}
+if [ -z "$port" ]; then
+    port=$(python3 -c "
+import socket
+for p in range(2224, 2300):
+    s = socket.socket()
+    try:
+        s.bind(('127.0.0.1', p)); print(p); break
+    except OSError:
+        pass
+    finally:
+        s.close()")
+fi
 rom=${X86_ROM:-$("$repo/tools/make-vgabios-rom.py")}
 mkdir -p "$work"
 ap=$work/askpass.sh
@@ -47,6 +61,7 @@ start)
     echo "no login prompt after 5 minutes" >&2; exit 1 ;;
 gui)
     cd "$work"
+    echo "ssh into this guest: SSH_PORT=$port $self ssh" >&2
     exec "$q/build/x86/qemu-system-x86_64" "${common[@]}" -display gtk ${QEMU_EXTRA:-} -serial stdio -monitor none ;;
 ssh)  shift; ssh_guest "$@" ;;
 shot)
