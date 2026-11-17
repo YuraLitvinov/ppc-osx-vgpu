@@ -1,0 +1,49 @@
+# GL 1.x failures (fix_piglit_misc_gl1_state, fix_piglit_multisample_default_fb) with evidence from Mesa's r300 driver.
+# Mesa references are to /home/yurii-sama/Downloads/mesa-main/src/gallium/drivers/r300 (the guest runs 22.3.6; the lines
+# quoted exist in the current tree and the behaviour was confirmed on the guest by the run itself).
+
+spec@!opengl 1.2@lodclamp-between
+spec@!opengl 1.2@lodclamp-between-max
+  Observed pure mip-level colours where the test expects a blend between two levels (fractional GL_TEXTURE_MIN_LOD /
+  MAX_LOD).  r300_state.c:1795 "Unfortunately, r300-r500 don't support floating-point mipmap lods": the sampler's min_lod
+  is truncated and max_lod rounded up to whole levels (r300_state.c:1798-1801), so the hardware cannot clamp between levels.
+
+spec@!opengl 1.1@depthstencil-default_fb-{blit,readpixels-*} samples=2,4,6   (the blit and read-back members only)
+  r300_blit.c:865 "Can't read MSAA textures" returns without doing anything for a multisampled source that is
+  depth/stencil (the resolve path at :858 is only taken for colour), and :600 does the same in r300_resource_copy_region.
+  Retry by a Haiku subagent with its own guest (2026-11-11, agent-reported, not yet re-checked by me): copypixels, blit,
+  readpixels and drawpixels (float-and-ushort and 24_8) for samples=2/4/6 are the same Mesa no-op on an MSAA depth/stencil
+  source (r300_blit.c:600 and :866); its draw log shows no copy op for copypixels.
+  Observed by me directly (fbo-depthstencil <test> default_fb <fmt> -samples=2 -auto, the single-sample runs pass):
+  blit and readpixels read back zeros (stencil 0x00, depth 0.0 where 0x33 / 0.25 were written); drawpixels reads back the
+  values from BEFORE the draw (stencil 0xcc, depth 0.625, the clear values) - i.e. the multisampled depth/stencil never
+  reaches a readable surface, consistent with the no-op above but not traced to a specific Mesa call for drawpixels.
+  read-front -samples=2: colour probe at (0,0) black, expected blue; single-sample passes.  UNEXPLAINED.
+
+== Haiku subagent findings, 2026-11-11, NOT yet re-checked by me ==
+spec@!opengl 1.5@depth-tex-compare
+  CORRECTION to the agent's claim: the EQUAL/NOTEQUAL programs are NOT identical to LESS (R300_USDISASM shows distinct
+  ALU words per compare function).  Real emulator bug found and fixed (qemu: X16 depth textures were repacked to 8 bits,
+  tools/gltests/depthsample.c shows the sample now exact).  The EQUAL and NOTEQUAL rows still fail: tools/gltests/shadoweq.c
+  shows r300 reports "equal" for r = D + 1e-4 (llvmpipe: not equal) while LESS/GEQUAL are right; a plain float == in a
+  fragment program is exact (tools/gltests/feq.c), so the tolerance comes from how the compare is built in the program
+  (Mesa's lowering of the shadow compare); not traced further.
+spec@!opengl 1.1@infinite-spot-light
+  FIXED (qemu pvs pow(0, negative): INF -> FLT_MAX).  The agent's finding was right: Mesa's select lowering turned +INF into 0*INF = NaN.
+  That the hardware returns a large finite value rather than INF is inferred from RECIP/LOG behaving that way, not measured.
+
+
+== Fixed: spec@!opengl 1.2@tex3d-maxsize (qemu aed3e47: GART textures over 64 MB were dropped; now bounded at 1 GiB).
+
+== Found while fixing the GL 1.2 / GLSL bugs (evidence in each entry) ==
+spec/!opengl 1.2/lodclamp-between, spec/!opengl 1.2/lodclamp-between-max
+  Mesa r300 truncates GL_TEXTURE_MIN_LOD to an integer (r300_state.c: sampler->min_lod = (unsigned)CLAMP(...)) and
+  picks min_level = sampler->min_lod (r300_state_derived.c:841).  The test's level + 0.5 cannot be expressed; the
+  device uses the same integer clamp (r300_draw.c: tex_lod[k][1] = minl).  Hardware-faithful.
+spec/!opengl 1.2/texwrap 3d/gl_rgba8, npot, spec/!opengl 1.2/texwrap 3d proj/gl_rgba8, npot, projected
+  Guest Mesa 22.3.6 emits no per-axis edge clamp for NPOT 3D (no clamp_to_edge flag in r300_fs.c 22.3.6; main
+  nir_to_rc.c:1873 has it).  The generated program clamps and scales only.  Samples past the last slice centre
+  read the padding slice: GPU vs reference diverges from r=0.833 (4x4x3 probe in tools/gltests/tex3dnpot.c style).
+spec/glsl-1.10/execution/fs-frontfacing-ternary-* (5), spec/glsl-1.20/execution/glsl-fs-frontfacing*, (2)
+  Mesa prints "r300: ERROR: FS input FACE unassigned." (r300_state_derived.c: frontface emulation not set up for
+  these programs); gl_FrontFacing reads the default input, so every triangle is front-facing.

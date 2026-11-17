@@ -81,7 +81,7 @@ start)
         "${usb_dev[@]}" ${QEMU_EXTRA:-} -serial file:boot-serial.log -monitor unix:mon.sock,server,nowait > qemu-boot.out 2>&1 < /dev/null &
     for _ in $(seq 1 60); do grep -q "login:" boot-serial.log 2>/dev/null && { echo "up (login prompt on the serial log)"; exit 0; }; sleep 3; done
     echo "no login prompt after 3 minutes" >&2; exit 1 ;;
-gui)
+gui)      
     cd "$work" || exit 1
     vga_dev=(); [ -z "${WITH_VGA:-}" ] || vga_dev=(-device VGA,id=vga)
     echo "Mandriva 2008 on the x86 build with the emulated Radeon 9700 PRO."
@@ -89,14 +89,15 @@ gui)
     echo "This terminal is the serial console: log in as root / root.  Ctrl-C ends the VM."
     ( "$self" autodemo > "$work/demo.log" 2>&1 & )
     echo "The Radeon tab shows X and a demo window once the guest is up (log: $work/demo.log)."
-    exec "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 1024 -smp 2 \
+    exec "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 256 -smp 1 \
         -display gtk -nodefaults "${vga_dev[@]}" \
         -device pci-bridge,id=br1,chassis_nr=1 \
-        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,byte-swap=${BYTE_SWAP:-auto}${RENDERER:+,renderer=$RENDERER}" \
         -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
-        -drive "file=/home/yurii-sama/Downloads/sanctuary.iso,media=cdrom,readonly=on,if=ide,index=3" \
+        -fda /home/yurii-sama/Downloads/winmefloppy/winme.img \
+        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=on,renderer=${RENDERER:-vulkan}" \
+        -drive "file=/home/yurii-sama/Downloads/winme.iso,media=cdrom,readonly=on,if=ide,index=3" \
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:${SSH_PORT:-2222}-:22 -device e1000,netdev=n0 \
-        "${usb_dev[@]}" ${QEMU_EXTRA:-} -serial stdio -monitor none ;;
+        "${usb_dev[@]}" ${QEMU_EXTRA:-} ;;
 startx)
     # A killed X can leave the card's ROM BAR enabled in sysfs, and the next X then reads no BIOS
     # (no PLL parameters: "No valid modes found"), so reset it first.

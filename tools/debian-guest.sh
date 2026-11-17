@@ -66,7 +66,7 @@ if [ -n "${INPUT_MOUSE:-}" ]; then
 fi
 common=(-L "$q/pc-bios" -machine $machine -accel kvm -m 2048 -smp 2 -nodefaults "${vga_dev[@]}"
     -device pci-bridge,id=br1,chassis_nr=1
-    -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=on,byte-swap=${BYTE_SWAP:-auto},renderer=${RENDERER:-vulkan}"
+    -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=on,renderer=${RENDERER:-vulkan}"
     -drive file=disk.qcow2,format=qcow2,if=ide,index=0
     -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$port-:22" -device e1000,netdev=n0
     "${usb_dev[@]}")

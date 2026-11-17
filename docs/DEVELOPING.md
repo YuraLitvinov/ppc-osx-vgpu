@@ -27,11 +27,10 @@ vm/                     your disks, ROM and logs (git-ignored)
 prebuilt/               Linux only: the downloaded prebuilt QEMU (git-ignored)
 ```
 
-Inherited from the PowerEmu fork and not used by `ppcosx`: the R200
-device model (`ppc-mac-gpu` without `r300`, the Radeon 9200 path, still
-built and sharing most of `ppc_mac_gpu.c`), `hw/display/poweremu-gpu.c` (a
-paravirtual GPU for a cooperating guest driver) and the "harmony"
-window tracking (`ui/poweremu-display.c`, `PPCGPU_WINDOWS`).
+Inherited from the PowerEmu fork and not used by `ppcosx`: the "harmony"
+window tracking (`ui/poweremu-display.c`, `PPCGPU_WINDOWS`). The R200 and
+RV280 (Radeon 9200) device paths have been removed; only the R300 device
+(`ati-radeon-9700`) remains.
 
 ## Rebuilding
 
