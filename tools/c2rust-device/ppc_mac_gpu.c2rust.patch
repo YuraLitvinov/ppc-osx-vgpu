@@ -1,0 +1,31 @@
+--- /tmp/claude-1000/-home-yurii-sama-Documents-ppcosxkvm/944b7761-fefc-4b4f-b054-bca6a8a2659c/scratchpad/ppc_mac_gpu.c.orig	2026-11-19 20:32:23.791987264 +0100
++++ /home/yurii-sama/Downloads/qemu-master/hw/display/ppc_mac_gpu.c	2026-11-19 20:36:27.974336814 +0100
+@@ -56,6 +56,17 @@
+ #include "hw/display/ppc_mac_gpu_vp.h"
+ #include "trace.h"
+ 
++/*
++ * c2rust-only shims (inactive in the normal build).  c2rust cannot translate
++ * QEMU's ARRAY_SIZE (__builtin_types_compatible_p) or glibc's strstr macro
++ * (_Generic), so give the transpiler plain equivalents.
++ */
++#ifdef C2RUST
++#undef ARRAY_SIZE
++#define ARRAY_SIZE(x) (sizeof(x) / sizeof((x)[0]))
++#undef strstr
++#endif
++
+ /* UniNorth AGP bridge GART base — defined in hw/pci-host/uninorth.c */
+ hwaddr uninorth_get_agp_gart_base(void);
+ uint32_t uninorth_get_agp_gart_gen(void);
+@@ -3179,7 +3190,9 @@
+                         h = (h ^ vram[td->gpu_addr + i]) * 1099511628211ull;
+                     }
+                     for (unsigned i = 0; i < nseen; i++) {
+-                        dump_new &= !(seen[i].addr == td->gpu_addr && seen[i].h == h);
++                        if (seen[i].addr == td->gpu_addr && seen[i].h == h) {
++                            dump_new = false;
++                        }
+                     }
+                     if (dump_new && nseen < 512) {
+                         seen[nseen].addr = td->gpu_addr;

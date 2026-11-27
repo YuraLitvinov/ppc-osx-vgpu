@@ -1,0 +1,15 @@
+--- /tmp/claude-1000/-home-yurii-sama-Documents-ppcosxkvm/944b7761-fefc-4b4f-b054-bca6a8a2659c/scratchpad/bak/vk_Cargo.toml	2026-11-19 20:39:52.093527715 +0100
++++ /home/yurii-sama/Downloads/qemu-master/hw/display/ppc_mac_gpu_vulkan/Cargo.toml	2026-11-19 20:42:28.647682586 +0100
+@@ -12,9 +12,12 @@
+ # The Rust R300 code (draw assembly, shader translators, state).  Enabled by
+ # meson for every build that has no C implementation of it (all but ppc).
+ r300 = { path = "../r300_rs", optional = true }
++# The device itself (c2rust output of ppc_mac_gpu.c), x86 builds only.
++ppc_mac_gpu_dev = { path = "../ppc_mac_gpu_dev", optional = true }
+ 
+ [features]
+ r300_rs = ["dep:r300"]
++device_rs = ["dep:ppc_mac_gpu_dev"]
+ 
+ # The C types (renderer vtable, R300 draw packet, uniforms, ...) are
+ # generated from QEMU's own headers at build time, so a change to them
