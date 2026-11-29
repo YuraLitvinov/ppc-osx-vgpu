@@ -1,0 +1,33 @@
+--- /tmp/claude-1000/-home-yurii-sama-Documents-ppcosxkvm/944b7761-fefc-4b4f-b054-bca6a8a2659c/scratchpad/bak/meson.build	2026-11-19 20:39:52.091087223 +0100
++++ qemu-master/hw/display/meson.build	2026-11-19 20:42:28.648586528 +0100
+@@ -97,7 +97,6 @@
+ endif
+ 
+ ppc_mac_gpu_files = files(
+-  'ppc_mac_gpu.c',
+   'ppc_mac_gpu_x86_stubs.c',
+   'ppc_mac_gpu_scanout_le.c',
+   'ppc_mac_gpu_scanout_be.c',
+@@ -105,6 +104,13 @@
+   'ppc_mac_gpu_vp.c',
+ )
+ if target_dirs.contains('ppc-softmmu')
++  # The big-endian build keeps the C device; every other build runs the Rust
++  # device (ppc_mac_gpu_dev/) and only needs the out-of-line header inlines.
++  ppc_mac_gpu_files += files('ppc_mac_gpu.c')
++else
++  ppc_mac_gpu_files += files('ppc_mac_gpu_inline_shims.c')
++endif
++if target_dirs.contains('ppc-softmmu')
+   # The big-endian guest runs the C implementation of the R300 code: the Rust
+   # crate (r300_rs/) is little-endian only.
+   ppc_mac_gpu_files += files(
+@@ -144,7 +150,7 @@
+       command: [find_program('sh'),
+         files('ppc_mac_gpu_vulkan/build.sh'),
+         ppc_vulkan_dir, ppc_vulkan_target_dir, '@OUTPUT@',
+-        ppc_rust_r300 ? 'r300_rs' : ''],
++        ppc_rust_r300 ? 'r300_rs,device_rs' : ''],
+       build_by_default: true,
+       build_always_stale: true,
+       console: true,

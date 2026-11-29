@@ -15,7 +15,7 @@
 #                                       screen shows an image without any help from the host
 #   tools/mandriva-guest.sh stop
 #
-# RENDERER=vulkan picks the card's 3D renderer (default: software); PPCGPU_RECORD=dir records draws
+# RENDERER=vulkan (the default) picks the card's 3D renderer; PPCGPU_RECORD=dir records draws
 # for tools/ppc-replay.  WITH_VGA=1 adds the std VGA device (default: the Radeon is the only display).
 # QEMU_EXTRA="..." adds QEMU options to "start" (e.g. -trace ppc_mac_gpu_mmio_write -D file).
 # BYTE_SWAP=on|off|auto (default auto = by machine: off on x86) sets the model's guest byte order switch.
@@ -25,8 +25,12 @@
 # it reads the card's ROM.  The card is at PCI bus 1 slot 1 (xorg.conf BusID "PCI:1:1:0").
 set -u
 repo=$(cd "$(dirname "$0")/.." && pwd)
+# The card's own video BIOS: the real 9700 PRO ROM, which POSTs the card under SeaBIOS and answers INT 10h
+# (X86_ROM=path picks another file; there is no fallback to a generated BIOS).
+rom=${X86_ROM:-$repo/vm/roms/ATI.9700PRO.128.Samsung.020801.rom}
+[ -f "$rom" ] || { echo "$rom: no such file (the real Radeon 9700 PRO BIOS; set X86_ROM=path)" >&2; exit 1; }
 self=$repo/tools/$(basename "$0")   # absolute: gui and demo call this script again after cd
-q=$repo/qemu
+q=${QEMU_SRC:-$repo/qemu-11.1}
 # Pointer: a USB tablet (absolute, so the host pointer is the guest pointer).  INPUT_MOUSE=a4tech (or a
 # /dev/input/eventN path) also feeds that physical host mouse to the guest through QEMU's input-linux; the
 # host loses it (EVIOCGRAB) until the VM ends, and the node must be readable and writable by you.
@@ -40,22 +44,12 @@ if [ -n "${INPUT_MOUSE:-}" ]; then
     usb_dev+=(-object "input-linux,id=hostmouse,evdev=$node")
 fi
 # CDROM=path-to.iso attaches an ISO as the guest's CD drive (/dev/hdc; mount -t iso9660 -o ro /dev/hdc /mnt/cdrom).
-# CDROM=dvd means the Mandriva 2008 DVD in ~/Downloads.
 if [ -n "${CDROM:-}" ]; then
-    [ "$CDROM" = dvd ] && CDROM=$HOME/Downloads/mandriva-linux-2008-dvd-lc-i586.iso
     [ -f "$CDROM" ] || { echo "CDROM: no such file ($CDROM)" >&2; exit 1; }
     usb_dev+=(-drive "file=$CDROM,media=cdrom,readonly=on,if=ide,index=2")
 fi
-# The card's video BIOS: SeaVGABIOS with the card's legacy VGA (boot text, virtual terminals) by
-# default; VBIOS=real uses the real 9700 PRO BIOS with its init skipped and no legacy VGA.
-if [ "${VBIOS:-vga}" = real ]; then
-    rom=${X86_ROM:-$repo/vm/roms/ATI.9700PRO.128.Samsung.020801.noinit.rom}
-    [ -f "$rom" ] || "$repo/tools/make-noinit-rom.py" > /dev/null
-    legacy=off
-else
-    rom=${X86_ROM:-$("$repo/tools/make-vgabios-rom.py")}
-    legacy=on
-fi
+# The card keeps its legacy VGA (boot text, virtual terminals, the 0xa0000 window) under the real BIOS too.
+legacy=on
 work=${MDV_WORK:-$repo/vm/x86-guest/mandriva}
 cmd=${1:-}
 ssh_guest() {
@@ -72,11 +66,11 @@ start)
     cd "$work" || exit 1
     vga_dev=(); [ -z "${WITH_VGA:-}" ] || vga_dev=(-device VGA,id=vga)
     rm -f mon.sock boot-serial.log
-    setsid nohup "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 1024 -smp 2 \
+    setsid nohup "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 128 -smp 1 \
         -display none -nodefaults -pidfile qemu.pid "${vga_dev[@]}" \
         -device pci-bridge,id=br1,chassis_nr=1 \
-        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,byte-swap=${BYTE_SWAP:-auto}${RENDERER:+,renderer=$RENDERER}" \
-        -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \ 
+        -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=$legacy,renderer=${RENDERER:-vulkan}" \
+        -drive file=${QEMU_DRIVE:-disk.qcow2},format=qcow2,if=ide,index=0 \
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:${SSH_PORT:-2222}-:22 -device e1000,netdev=n0 \
         "${usb_dev[@]}" ${QEMU_EXTRA:-} -serial file:boot-serial.log -monitor unix:mon.sock,server,nowait > qemu-boot.out 2>&1 < /dev/null &
     for _ in $(seq 1 60); do grep -q "login:" boot-serial.log 2>/dev/null && { echo "up (login prompt on the serial log)"; exit 0; }; sleep 3; done
@@ -92,10 +86,8 @@ gui)
     exec "$q/build/x86/qemu-system-x86_64" -L "$q/pc-bios" -machine pc -accel kvm -m 256 -smp 1 \
         -display gtk -nodefaults "${vga_dev[@]}" \
         -device pci-bridge,id=br1,chassis_nr=1 \
-        -drive file=disk.qcow2,format=qcow2,if=ide,index=0 \
-        -fda /home/yurii-sama/Downloads/winmefloppy/winme.img \
+        -drive file=${QEMU_DRIVE:-disk.qcow2},format=qcow2,if=ide,index=0 \
         -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=on,renderer=${RENDERER:-vulkan}" \
-        -drive "file=/home/yurii-sama/Downloads/winme.iso,media=cdrom,readonly=on,if=ide,index=3" \
         -netdev user,id=n0,hostfwd=tcp:127.0.0.1:${SSH_PORT:-2222}-:22 -device e1000,netdev=n0 \
         "${usb_dev[@]}" ${QEMU_EXTRA:-} ;;
 startx)

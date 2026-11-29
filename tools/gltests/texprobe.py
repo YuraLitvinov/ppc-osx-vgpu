@@ -1,12 +1,14 @@
-import re, socket, subprocess, sys, time
+import os, re, socket, subprocess, sys, time
 W, H, ID = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
-g = "/home/yurii-sama/Documents/ppcosxkvm/tools/debian-guest.sh"
-log = "/home/yurii-sama/Documents/ppcosxkvm/vm/x86-test-deb/qemu-boot.out"
+repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+work = os.environ.get("DEB_WORK", os.path.join(repo, "vm", "x86-test-deb"))
+g = os.path.join(repo, "tools", "debian-guest.sh")
+log = os.path.join(work, "qemu-boot.out")
 n0 = len(open(log, errors="replace").read().splitlines())
 subprocess.run([g, "ssh", "pkill texmap; (DISPLAY=:0 nohup /tmp/texmap %d %d %d > /tmp/m.out 2>&1 &); sleep 4" % (W, H, ID)], capture_output=True)
 off = 0xe08e4008
 addr = off & ~0x1F
-c = socket.socket(socket.AF_UNIX); c.connect("/home/yurii-sama/Documents/ppcosxkvm/vm/x86-test-deb/mon.sock"); c.settimeout(0.5)
+c = socket.socket(socket.AF_UNIX); c.connect(os.path.join(work, "mon.sock")); c.settimeout(0.5)
 def cmd(s, t=0.5):
     c.sendall((s + "\n").encode()); time.sleep(t); out = b""
     try:

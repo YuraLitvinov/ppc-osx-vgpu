@@ -9,12 +9,12 @@
 #   tools/debian-guest.sh shot f.png   screenshot of the Radeon's screen
 #   tools/debian-guest.sh setup-x      once: X settings for this card (no colour tiling) and a ~/.xinitrc for user
 #   tools/debian-guest.sh stop
-# Options (environment): RENDERER=vulkan (the default; set another to override), PPCGPU_RECORD=dir, WITH_VGA=1, INPUT_MOUSE=a4tech|/dev/input/eventN,
+# Options (environment): QEMU_PC_NORTHBRIDGE=440bx (default; empty = plain i440FX), X86_BIOS=patched SeaBIOS, RENDERER=vulkan (the default; set another to override), PPCGPU_RECORD=dir, WITH_VGA=1, INPUT_MOUSE=a4tech|/dev/input/eventN,
 # GUI_DISPLAY=sdl (or gtk,grab-on-hover=on) if the gtk window cannot grab the mouse; NO_TABLET=1 (relative mouse for games), QEMU_EXTRA="...", DEB_WORK=dir, SSH_PORT=n, BYTE_SWAP=on|off|auto.
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
 self=$repo/tools/$(basename "$0")
-q=$repo/qemu
+q=${QEMU_SRC:-$repo/qemu}
 work=${DEB_WORK:-$repo/vm/x86-guest/debian}
 # ssh forwarding port: SSH_PORT if set.  Commands that talk to a guest (ssh, setup-x, shot) use the port of the
 # guest already running from this disk; start and gui use the first free port from 2224 up.
@@ -42,7 +42,10 @@ for p in range(2224, 2300):
         s.close()") ;;
     esac
 fi
-rom=${X86_ROM:-$("$repo/tools/make-vgabios-rom.py")}
+# The card's own video BIOS: the real 9700 PRO ROM, which POSTs the card under SeaBIOS and answers INT 10h
+# (X86_ROM=path picks another file; there is no fallback to a generated BIOS).
+rom=${X86_ROM:-$repo/vm/roms/ATI.9700PRO.128.Samsung.020801.rom}
+[ -f "$rom" ] || { echo "$rom: no such file (the real Radeon 9700 PRO BIOS; set X86_ROM=path)" >&2; exit 1; }
 mkdir -p "$work"
 ap=$work/askpass.sh
 printf '#!/bin/sh\necho root\n' > "$ap"; chmod +x "$ap"
@@ -52,6 +55,10 @@ ssh_guest() {
         -o PubkeyAuthentication=no root@127.0.0.1 "$@"
 }
 vga_dev=(); [ -z "${WITH_VGA:-}" ] || vga_dev=(-device VGA,id=vga)
+if [ -n "${CDROM:-}" ]; then
+    [ -f "$CDROM" ] || { echo "CDROM: no such file ($CDROM)" >&2; exit 1; }
+    cd_rom+=(-drive "file=$CDROM,media=cdrom,readonly=on,if=ide,index=2")
+fi
 # NO_TABLET=1: no USB tablet, only the PS/2 relative mouse (click in the window to grab the mouse, Ctrl+Alt+G to
 # release): what games need, because they warp the pointer and an absolute tablet pulls it back (inverted/jumpy look).
 # It also turns off the VMware backdoor (vmport): Debian's kernel would otherwise drive the PS/2 mouse as a VMware
@@ -64,10 +71,25 @@ if [ -n "${INPUT_MOUSE:-}" ]; then
     [ -c "$node" ] && [ -r "$node" ] && [ -w "$node" ] || { echo "no access to $INPUT_MOUSE; sudo chmod 666 ${node:-the node}" >&2; exit 1; }
     usb_dev+=(-object "input-linux,id=hostmouse,evdev=$node")
 fi
-common=(-L "$q/pc-bios" -machine $machine -accel kvm -m 2048 -smp 2 -nodefaults "${vga_dev[@]}"
-    -device pci-bridge,id=br1,chassis_nr=1
+# Chipset: an Intel 440BX host bridge with an AGP bridge by default (the Catalyst XP driver wants an AGP chipset;
+# without it no AGP/non-local surface heap exists and its bus test fails).  It needs the SeaBIOS build patched for the
+# 7190 id (X86_BIOS=path, default vm/roms/bios-440bx.bin).  QEMU_PC_NORTHBRIDGE= (empty) selects the plain i440FX.
+nb=${QEMU_PC_NORTHBRIDGE-440bx}
+bios_arg=()
+if [ "$nb" = 440bx ]; then
+    export QEMU_PC_NORTHBRIDGE=440bx
+    br1_dev=${BR1_DEV:-i440bx-agp}
+    bios=${X86_BIOS:-$repo/vm/roms/bios-440bx.bin}
+    [ -f "$bios" ] || { echo "$bios: no such file (SeaBIOS patched for the 440BX; X86_BIOS=path, or QEMU_PC_NORTHBRIDGE= for the plain i440FX)" >&2; exit 1; }
+    bios_arg=(-bios "$bios")
+else
+    unset QEMU_PC_NORTHBRIDGE
+    br1_dev=${BR1_DEV:-pci-bridge}
+fi
+common=(-L "$q/pc-bios" -machine $machine -accel kvm -m 2048 -smp 2 -nodefaults "${vga_dev[@]}" "${bios_arg[@]}"
+    -device $br1_dev,id=br1,chassis_nr=1
     -device "ati-radeon-9700,id=gpu,bus=br1,addr=1,romfile=$rom,vgamem_mb=128,legacy-vga=on,renderer=${RENDERER:-vulkan}"
-    -drive file=disk.qcow2,format=qcow2,if=ide,index=0
+    -drive file=${QEMU_DRIVE:-disk.qcow2},format=qcow2,if=ide,index=0
     -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$port-:22" -device e1000,netdev=n0
     "${usb_dev[@]}")
 # Sound: an Intel HD Audio card played through the host's PulseAudio/PipeWire (AUDIODEV=pipewire to use
@@ -78,16 +100,18 @@ fi
 case "${1:-}" in
 start)
     cd "$work"; rm -f mon.sock boot-serial.log
-    setsid nohup "$q/build/x86/qemu-system-x86_64" "${common[@]}" -display none -pidfile qemu.pid ${QEMU_EXTRA:-} \
+    setsid nohup "${QEMU_BIN:-$q/build/x86/qemu-system-x86_64}" "${common[@]}" -display none -pidfile qemu.pid ${QEMU_EXTRA:-} \
         -serial file:boot-serial.log -monitor unix:mon.sock,server,nowait > qemu-boot.out 2>&1 < /dev/null &
     for _ in $(seq 1 100); do grep -q "login:" boot-serial.log 2>/dev/null && { echo "up (login prompt on the serial log)"; exit 0; }; sleep 3; done
     echo "no login prompt after 5 minutes" >&2; exit 1 ;;
 gui)
     cd "$work"
     echo "ssh into this guest: SSH_PORT=$port $self ssh" >&2
+    echo "Ctrl+C goes to the guest serial console; close the window or run '$self stop' to end the VM" >&2
     # On a Wayland desktop the gtk window cannot grab the mouse (games need the grab); XWayland can.
     [ -n "${GDK_BACKEND:-}" ] || export GDK_BACKEND=x11
-    exec "$q/build/x86/qemu-system-x86_64" "${common[@]}" -display ${GUI_DISPLAY:-gtk} ${QEMU_EXTRA:-} -serial stdio -monitor none ;;
+    exec "$q/build/x86/qemu-system-x86_64" "${common[@]}" -display ${GUI_DISPLAY:-gtk} ${QEMU_EXTRA:-} \
+        -chardev stdio,id=ser0,signal=off -serial chardev:ser0 -monitor none ;;
 setup-x)
     # X on the Radeon: no colour tiling (our card has no tiling aperture, so tiled pixmaps come out scrambled and
     # no text is drawn), and a ~/.xinitrc for user that starts Openbox on a coloured background with a terminal.
