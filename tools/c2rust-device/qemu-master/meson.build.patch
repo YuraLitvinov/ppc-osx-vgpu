@@ -1,5 +1,5 @@
 --- /tmp/claude-1000/-home-yurii-sama-Documents-ppcosxkvm/944b7761-fefc-4b4f-b054-bca6a8a2659c/scratchpad/bak/meson.build	2026-11-19 20:39:52.091087223 +0100
-+++ /home/yurii-sama/Downloads/qemu-master/hw/display/meson.build	2026-11-19 20:42:28.648586528 +0100
++++ qemu-master/hw/display/meson.build	2026-11-19 20:42:28.648586528 +0100
 @@ -97,7 +97,6 @@
  endif
  

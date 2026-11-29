@@ -8,7 +8,6 @@ Boots the live ISO's kernel with the console on the serial port, logs in as root
 answer file (root password: root, sshd on, installs to /dev/sda) and powers off.  Run the result with
 tools/alpine-guest.sh.  Needs network (packages come from dl-cdn.alpinelinux.org).
 """
-import glob
 import os
 import re
 import socket
@@ -18,7 +17,9 @@ import time
 
 repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 work = os.environ.get("ALP_WORK", os.path.join(repo, "vm", "x86-guest", "alpine"))
-iso = sys.argv[1] if len(sys.argv) > 1 else sorted(glob.glob(os.path.expanduser("~/Downloads/alpine-standard-*-x86_64.iso")))[-1]
+iso = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("CDROM", "")
+if not os.path.isfile(iso):
+    sys.exit("no ISO: pass the path as an argument or set CDROM=path")
 q = os.path.join(repo, "qemu")
 rom = subprocess.check_output([os.path.join(repo, "tools", "make-vgabios-rom.py")]).decode().strip()
 os.makedirs(work, exist_ok=True)

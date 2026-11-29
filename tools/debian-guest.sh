@@ -56,7 +56,6 @@ ssh_guest() {
 }
 vga_dev=(); [ -z "${WITH_VGA:-}" ] || vga_dev=(-device VGA,id=vga)
 if [ -n "${CDROM:-}" ]; then
-    [ "$CDROM" = dvd ] && CDROM=$HOME/Downloads/mandriva-linux-2008-dvd-lc-i586.iso
     [ -f "$CDROM" ] || { echo "CDROM: no such file ($CDROM)" >&2; exit 1; }
     cd_rom+=(-drive "file=$CDROM,media=cdrom,readonly=on,if=ide,index=2")
 fi

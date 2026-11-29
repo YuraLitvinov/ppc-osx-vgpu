@@ -11,11 +11,11 @@
 # 9700 PRO x86 BIOS at vm/roms/ATI.9700PRO.128.Samsung.020801.rom (or X86_ROM=...).
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
-iso=${1:-$HOME/Downloads/mandriva-linux-2008-dvd-lc-i586.iso}
+iso=${1:-${CDROM:-}}
 rom=${X86_ROM:-$repo/vm/roms/ATI.9700PRO.128.Samsung.020801.rom}
 work=${MDV_WORK:-$repo/vm/x86-guest/mandriva}
-q=$repo/qemu
-[ -f "$iso" ] || { echo "no ISO at $iso" >&2; exit 1; }
+q=${QEMU_SRC:-$repo/qemu-11.1}
+[ -f "$iso" ] || { echo "no ISO: pass the path as an argument or set CDROM=path (got: ${iso:-nothing})" >&2; exit 1; }
 [ -x "$q/build/x86/qemu-system-x86_64" ] || { echo "build qemu/build/x86 first" >&2; exit 1; }
 mkdir -p "$work"; cd "$work"
 [ -f vmlinuz ] || isoinfo -R -i "$iso" -x /i586/isolinux/alt0/vmlinuz > vmlinuz

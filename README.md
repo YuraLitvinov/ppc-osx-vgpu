@@ -7,7 +7,6 @@ Old PowerPC Macs and their software, back on a modern Mac: the Aqua desktop
 with Quartz Extreme, Core Image and OpenGL apps, accelerated by your Mac's
 own GPU.
 
-![System Profiler in the emulated Mac reporting an ATI Radeon 9700 Pro, with Quartz Extreme and Core Image supported](docs/images/system-profiler.png)
 
 ## What makes it different
 
@@ -82,7 +81,6 @@ Your original file is copied and never changed.
 ppcosx
 ```
 
-![The Tiger desktop running on the emulated Radeon 9700](docs/images/desktop.png)
 
 Other handy ways to start it:
 

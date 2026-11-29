@@ -1,5 +1,5 @@
 --- /tmp/claude-1000/-home-yurii-sama-Documents-ppcosxkvm/944b7761-fefc-4b4f-b054-bca6a8a2659c/scratchpad/ppc_mac_gpu.c.orig	2026-11-19 20:32:23.791987264 +0100
-+++ /home/yurii-sama/Downloads/qemu-master/hw/display/ppc_mac_gpu.c	2026-11-19 20:36:27.974336814 +0100
++++ qemu-master/hw/display/ppc_mac_gpu.c	2026-11-19 20:36:27.974336814 +0100
 @@ -56,6 +56,17 @@
  #include "hw/display/ppc_mac_gpu_vp.h"
  #include "trace.h"

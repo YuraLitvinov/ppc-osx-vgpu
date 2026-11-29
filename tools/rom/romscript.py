@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Decode the register init scripts in an ATI R300 video ROM.
 
-Format taken from Catalyst ati2mtag.sys: FUN_001766e9 (script runner) and FUN_00176415
-(one record).  A record starts with a 16-bit word w: op = w >> 13, reg = (w >> 2) & 0x7ff
+Layout worked out from the register init data in R300 video ROM images.
+A record starts with a 16-bit word w: op = w >> 13, reg = (w >> 2) & 0x7ff
 (a dword register index, byte offset reg*4).
   op 0,1  write  u32 @+2                     (6 bytes); reg 0x14 is also written to 0xfe
   op 2,3  rmw    reg = (reg & u32@+2) | u32@+6   (10 bytes)
   op 4    delay  u16 @+2                     (4 bytes)
-  op 5    action reg 8 -> FUN_00371a32, reg 9 -> FUN_00176333 (4 bytes)
+  op 5    action, selected by reg (reg 8 and reg 9 occur) (4 bytes)
   w == 0  end.  The byte before the script must be < 2.
 The ROM info table is at the u16 at ROM offset 0x48; script offsets are u16 fields in it:
   +0xc main init, +0x4e memory config, +0x46 clock (PLL) table.
-The clock table (FUN_0017650a / FUN_0017bc65) has its own header byte before it:
+The clock table has its own header byte before it:
 < 2 -> byte-opcode records, 2 -> the 10-byte records above.  Byte-opcode records:
   0x00 end | 0x01-0x3f  PLL[b0] <- u32@+1 (5 bytes) | 0x40-0x7f  PLL[b0&0x3f] lane b1 = (lane & b2) | b3 (4 bytes)
   0x81 delay 150 | 0x82 delay 15000 (5000 on flag 0x3c) | 0x83 poll PLL[0x14] bit 16 clear, 1000 tries

@@ -12,11 +12,11 @@
 set -eu
 manual=0; [ "${1:-}" = manual ] && { manual=1; shift; }
 repo=$(cd "$(dirname "$0")/.." && pwd)
-iso=${1:-$(ls "$HOME"/Downloads/debian-12*-amd64-netinst.iso | tail -1)}
+iso=${1:-${CDROM:-}}
 suffix=""; if [ $manual = 1 ]; then suffix=-manual; fi
 work=${DEB_WORK:-$repo/vm/x86-guest/debian$suffix}
-q=$repo/qemu
-[ -f "$iso" ] || { echo "no ISO at $iso" >&2; exit 1; }
+q=${QEMU_SRC:-$repo/qemu-11.1}
+[ -f "$iso" ] || { echo "no ISO: pass the path as an argument or set CDROM=path (got: ${iso:-nothing})" >&2; exit 1; }
 [ -x "$q/build/x86/qemu-system-x86_64" ] || { echo "build qemu/build/x86 first" >&2; exit 1; }
 rom=${X86_ROM:-$("$repo/tools/make-vgabios-rom.py")}
 mkdir -p "$work"; cd "$work"

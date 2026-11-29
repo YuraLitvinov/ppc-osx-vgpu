@@ -1,5 +1,5 @@
 --- /tmp/claude-1000/-home-yurii-sama-Documents-ppcosxkvm/944b7761-fefc-4b4f-b054-bca6a8a2659c/scratchpad/bak/vk_lib.rs	2026-11-19 20:39:52.095687446 +0100
-+++ /home/yurii-sama/Downloads/qemu-master/hw/display/ppc_mac_gpu_vulkan/src/lib.rs	2026-11-19 20:43:30.138398258 +0100
++++ qemu-master/hw/display/ppc_mac_gpu_vulkan/src/lib.rs	2026-11-19 20:43:30.138398258 +0100
 @@ -7,6 +7,9 @@
  //! `ppc_mac_gpu_vulkan.c` (kept beside it, unbuilt, as the reference) and
  //! uses `ash`.  Every C type comes from bindgen over QEMU's own headers.
